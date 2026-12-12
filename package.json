@@ -1,0 +1,20 @@
+{
+  "name": "voxelcraft-server",
+  "version": "0.2.0-local.1",
+  "private": true,
+  "description": "LAN and internet server for VoxelCraft",
+  "main": "server.js",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "local": "node start-local.js",
+    "build": "node build-client.js",
+    "start": "node build-client.js && node server.js",
+    "dev": "node build-client.js && node --watch server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
