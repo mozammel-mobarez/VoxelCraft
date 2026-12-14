@@ -95,15 +95,15 @@ test('backup is replace-only, corruption rejected, top cache isolated',()=>{
  const result=g.restoreFullBackup(copy);assert.equal(result.worlds,1);assert.equal(g.serverTopAt(169,169),70);
 });
 test('batched sprint positions accepted, old sequence discarded, impossible motion rejected',()=>{
- for(const gap of [0,150,300,500]){
+ for(const gap of [0,150,300,500,1300,2000,2400]){
    const c={mode:'creative',x:2,y:90,z:2,lastStateAt:1000};
-   for(let seq=1;seq<=20;seq++){
+   for(let seq=1;seq<=50;seq++){
     const now=1000+Math.max(gap,seq*50),msg={seq,elapsedMs:50,sprint:true};
     assert.ok(g.movementWindow(c,msg,now));assert.ok(g.serverPlayerMotionValid(c,c.x+.33,90,2,now,msg));
     c.x+=.33;c.lastStateAt=now;
    }
-   assert.equal(g.movementWindow(c,{seq:15},2010),false);
-   assert.equal(g.serverPlayerMotionValid(c,500,90,2,2050,{sprint:true}),false);
+   assert.equal(g.movementWindow(c,{seq:15},3600),false);
+   assert.equal(g.serverPlayerMotionValid(c,500,90,2,3650,{sprint:true}),false);
  }
 });
 test('repeated economic request, position persistence and bounded join',()=>{
