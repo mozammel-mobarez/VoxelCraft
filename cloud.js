@@ -61,12 +61,33 @@ class Cloud extends RemoteStore{
   }
   async push({force=false}={}){
     if(!this.enabled)return {pushed:0};
+    if(this.writerConflict)return {pushed:0,error:this.lastError};
     if(!this.ready||!this.db)return {pushed:0,error:'Waiting for verified recovery'};
     if(this.pushing){await this.pushing;if(!force)return {pushed:0};return this.push({force:true})}
     this.pushing=this.upload().catch(e=>{this.lastError=e.message;console.error('Checkpoint failed:',e.message);return {pushed:0,error:e.message}}).finally(()=>this.pushing=null);
     return this.pushing;
   }
+  retireWriter() {
+    this.writerConflict = true;
+    this.stop();
+    throw Error('Cloud head changed. Writes are paused on this instance.');
+  }
+  async acceptCheckpoint(manifest) {
+    this.head = manifest;
+    this.pendingManifest = null;
+    this.lastError = null;
+    this.lastPushAt = JSON.parse(manifest).now;
+    await fs.writeFile(path.join(this.dataDir, 'voxelcraft.sqlite.remote'), manifest);
+  }
   async upload(){
+    // A transport failure can hide a successful CAS. Check the exact manifest
+    // before sending another write or retiring this instance.
+    if (this.pendingManifest) {
+      const [[head]] = await this.execute([{ sql: 'SELECT current FROM vc_head WHERE id=1' }]);
+      if (head.current === this.pendingManifest) await this.acceptCheckpoint(head.current);
+      else if (head.current === this.head) this.pendingManifest = null;
+      else this.retireWriter();
+    }
     const file=path.join(this.dataDir,'checkpoint.tmp');
     await backup(this.db,file);
     const data=await fs.readFile(file);
@@ -83,10 +104,10 @@ class Cloud extends RemoteStore{
       await this.execute([{sql:'INSERT OR IGNORE INTO vc_blocks VALUES(?,?)',args:[id,bytes]}]); count++;
     }
     const now=new Date().toISOString(),next=JSON.stringify({blocks,digest,now});
+    this.pendingManifest = next;
     const [result]=await this.execute([{sql:'UPDATE vc_head SET previous=current,current=? WHERE id=1 AND current IS ? RETURNING current',args:[next,this.head]}]);
-    if(result[0]?.current!==next)throw Error('Cloud head changed. Check for a second server.');
-    this.head=next;this.lastError=null;this.lastPushAt=now;
-    await fs.writeFile(path.join(this.dataDir,'voxelcraft.sqlite.remote'),next);
+    if (result[0]?.current !== next) this.retireWriter();
+    await this.acceptCheckpoint(next);
     // Remove only blocks previously referenced by this writer, outside both retained generations.
     const stale=(this.previous||[]).filter(k=>!blocks.includes(k)&&!prev.blocks.includes(k));
     this.previous=prev.blocks;

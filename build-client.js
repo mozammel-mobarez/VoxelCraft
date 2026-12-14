@@ -73,5 +73,11 @@ if(SERVER_DEPLOYMENT){
 
 const html = injectServerDeployment(readSource());
 fs.mkdirSync(publicDir, { recursive: true });
-fs.writeFileSync(outputPath, html);
+const staged = outputPath + '.' + process.pid + '.tmp';
+try {
+  fs.writeFileSync(staged, html);
+  fs.renameSync(staged, outputPath);
+} finally {
+  fs.rmSync(staged, { force: true });
+}
 console.log(`Generated ${path.relative(process.cwd(), outputPath)} from ${path.relative(process.cwd(), sourcePath)}`);
