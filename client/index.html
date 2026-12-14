@@ -3354,7 +3354,7 @@ function updateLink(){
  const el=$('#netInfo');
  if(!el)return;
  const weak=net.quality==='weak';
- el.textContent=!m.connected?(net.retries?'Reconnecting · '+net.retries:'Offline'):(weak?'LOW DATA':net.quality==='fair'?'BALANCED':'ONLINE')+' · '+Math.round(m.ping)+' ms'+(net.requests.size?' · Saving…':'');
+ el.textContent=!m.connected?(net.retries?'Reconnecting · '+net.retries:'Offline'):(weak?'LOW DATA':net.quality==='fair'?'BALANCED':'ONLINE')+' · '+Math.round(m.ping)+' ms · jitter '+Math.round(net.jitter)+' ms · '+fps+' FPS'+(net.requests.size?' · Saving…':'');
  el.style.color=weak||!m.connected?'#ffcc73':'#90f4cd';
  el.hidden=!m.connected&&!net.retries;
 }
@@ -5110,7 +5110,8 @@ function updateSky(dt){
 let started=false, lastT=performance.now(), fps=0, fpsAcc=0, fpsN=0, saveTimer=0, debugTimer=0;
 function frame(){
   const now=performance.now();
-  let dt=(now-lastT)/1000; lastT=now;
+  const frameSeconds=(now-lastT)/1000; lastT=now;
+  let dt=frameSeconds;
   if(dt>0.1) dt=0.1;
 
   const paused = gameOverlayOpen()||(SERVER_DEPLOYMENT&&!linkState.ready);
@@ -5189,8 +5190,8 @@ function frame(){
   if(started && !paused) updateLocalCreatures(dt);
   if(started&&(!SERVER_DEPLOYMENT||linkState.ready)){ multiplayer.tick(dt,paused);updateRemotePlayersRender(dt);updateAmbientEntitiesRender(dt);updateWorldMaps(now);updateClaimWorldVisuals(); }
 
-  updateGuide();adaptRadius(dt);fpsAcc+=dt; fpsN++;
-  if(fpsAcc>0.4){ fps=Math.round(fpsN/fpsAcc); fpsAcc=0; fpsN=0; }
+  updateGuide();adaptRadius(dt);fpsAcc+=frameSeconds; fpsN++;
+  if(fpsAcc>0.4){ fps=Math.round(fpsN/fpsAcc); fpsAcc=0; fpsN=0; updateLink(); }
   debugTimer+=dt;
   if(debugOn && debugTimer>0.35){
     debugTimer=0;
