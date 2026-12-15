@@ -2765,7 +2765,7 @@ async function handleApi(req, res, url) {
   if (!url.pathname.startsWith('/api/admin/')) return false;
   if (!authorized(req)) return json(res, 401, { error: 'Unauthorized' });
 
-  if (url.pathname === '/api/admin/worlds' && req.method === 'GET') {if (url.pathname === '/api/admin/accounts/ahmad/reset-password' && req.method === 'POST') {
+  if (url.pathname === '/api/admin/accounts/ahmad/reset-password' && req.method === 'POST') {
     try {
       const body = await parseBody(req);
       const password = typeof body?.password === 'string' ? body.password : '';
