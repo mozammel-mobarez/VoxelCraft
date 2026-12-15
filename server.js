@@ -2765,6 +2765,30 @@ async function handleApi(req, res, url) {
   if (!url.pathname.startsWith('/api/admin/')) return false;
   if (!authorized(req)) return json(res, 401, { error: 'Unauthorized' });
 
+  if (url.pathname === '/api/admin/worlds' && req.method === 'GET') {if (url.pathname === '/api/admin/accounts/ahmad/reset-password' && req.method === 'POST') {
+    try {
+      const body = await parseBody(req);
+      const password = typeof body?.password === 'string' ? body.password : '';
+      if (password.length < 6 || password.length > 128) {
+        return json(res, 400, { error: 'Password must contain 6–128 characters' });
+      }
+      const account = accounts.get('ahmad');
+      if (!account) return json(res, 404, { error: 'Account ahmad was not found' });
+
+      const salt = crypto.randomBytes(16).toString('hex');
+      const passwordHash = passwordDigest(password, salt);
+      atomic(() => {
+        account.passwordSalt = salt;
+        account.passwordHash = passwordHash;
+        saveAccounts();
+      });
+      const sync = await remoteStore.push({ force: true });
+      return json(res, 200, { ok: true, username: account.username, cloudSynced: !sync.error });
+    } catch (error) {
+      return json(res, 500, { error: 'Could not reset the password' });
+    }
+  }
+
   if (url.pathname === '/api/admin/worlds' && req.method === 'GET') {
     return json(res, 200, { activeWorldId, worlds: listWorlds() });
   }
