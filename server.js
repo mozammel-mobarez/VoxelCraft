@@ -897,7 +897,7 @@ function normalizeConstructionJobs(value) {
   const raw=Array.isArray(value)?value:(value&&typeof value==='object'?Object.values(value):[]),allowed=new Set(['queued','active','completed','cancelled','failed']);
   return raw.filter(item=>item&&typeof item==='object'&&/^job_[a-f0-9]{12,32}$/.test(String(item.id||''))&&typeof item.claimId==='string'&&typeof item.ownerId==='string').slice(-500).map(item=>{
     const plan=NPC_CONSTRUCTION_PLANS.find(candidate=>candidate.id===String(item.planId||item.plan?.id||''));
-    const edits=Array.isArray(item.edits)?item.edits.filter(edit=>edit&&Number.isInteger(Number(edit.x))&&Number.isInteger(Number(edit.y))&&Number.isInteger(Number(edit.z))&&Number.isInteger(Number(edit.id))).slice(0,4096).map(edit=>({x:Number(edit.x),y:Number(edit.y),z:Number(edit.z),id:Number(edit.id),role:edit.role==='decorator'?'decorator':'builder',applied:edit.applied===true})):[];
+    const edits=Array.isArray(item.edits)?item.edits.filter(edit=>edit&&Number.isInteger(Number(edit.x))&&Number.isInteger(Number(edit.y))&&Number.isInteger(Number(edit.z))&&Number.isInteger(Number(edit.id))).slice(0,4096).map(edit=>({x:Number(edit.x),y:Number(edit.y),z:Number(edit.z),id:Number(edit.id),role:edit.role==='decorator'?'decorator':'builder',applied:edit.applied===true,wasAir:edit.wasAir===true})):[];
     const appliedEdits=Array.isArray(item.appliedEdits)?item.appliedEdits.filter(key=>typeof key==='string').slice(0,4096):edits.filter(edit=>edit.applied).map(edit=>`${edit.x},${edit.y},${edit.z}`);
     return {id:String(item.id),claimId:String(item.claimId).slice(0,80),ownerId:String(item.ownerId).slice(0,80),ownerName:safeName(item.ownerName||'Player'),workshopBusinessId:String(item.workshopBusinessId||'').slice(0,80),planId:plan?.id||null,planName:plan?.name||safeName(item.planName||'NPC Construction'),placement:item.placement&&typeof item.placement==='object'?{x:Number(item.placement.x),y:Number(item.placement.y),z:Number(item.placement.z),rotation:Number(item.placement.rotation)||0,footprint:plan?{...plan.footprint}:item.placement.footprint}:null,edits,appliedEdits,status:allowed.has(item.status)?item.status:'failed',stage:String(item.stage||'builder').slice(0,24),nextEditIndex:Math.max(0,Number(item.nextEditIndex)||0),contract:item.contract&&typeof item.contract==='object'?{currency:'Coin',amount:Math.max(0,Math.trunc(Number(item.contract.amount)||0)),paidTransactionId:String(item.contract.paidTransactionId||'').slice(0,80),refunded:item.contract.refunded===true}:null,inspection:item.inspection&&typeof item.inspection==='object'?item.inspection:null,createdAt:item.createdAt||null,startedAt:item.startedAt||null,completedAt:item.completedAt||null,cancelledAt:item.cancelledAt||null,cancellationReason:item.cancellationReason?String(item.cancellationReason).slice(0,120):null,updatedAt:item.updatedAt||null};
   });
@@ -1496,7 +1496,11 @@ function serverPublicLandmarkObjectAt(object,x,y,z){
   return !!point&&Math.floor(x)===cx*16+point[0]&&Math.floor(z)===cz*16+point[1]&&Math.floor(y)===anchor.h+1;
 }
 function isPublicLandmarkPoint(x,z) {
-  return ['lamp','crate','barrel','bench','sign'].some(object=>serverPublicLandmarkObjectAt(object,x,serverMapColumn(Math.floor(x),Math.floor(z)).h+1,z));
+  const cx=Math.floor(x/16),cz=Math.floor(z/16),spec=serverCabinSpec(cx,cz,new Map());
+  if(!spec)return false;
+  const lx=x-cx*16,lz=z-cz*16;
+  if(lz===3&&[4,7,10].includes(lx)||lz===5&&[5,11].includes(lx)||lx===11&&lz===9)return true;
+  return ['lamp','crate','barrel','bench','sign'].some(object=>serverPublicLandmarkObjectAt(object,x,spec.baseY,z));
 }
 
 function claimIntersectsSpawnArea(claim) {
@@ -1624,6 +1628,7 @@ function prefabHasEditedBlocks(origin,footprint){
 function validatePrefabPlacement(client,prefabId,rawX,rawZ,rotation=0){
   const prefab=prefabById(prefabId); if(!prefab) return {ok:false,reason:'unknown_prefab',message:'Prefab is not in the server catalog'};
   const origin={x:Number(rawX),z:Number(rawZ)}; if(!Number.isInteger(origin.x)||!Number.isInteger(origin.z)) return {ok:false,reason:'invalid_origin',message:'Prefab origin must be a whole world coordinate'};
+  if(!Number.isFinite(rotation)||rotation%90!==0)return {ok:false,reason:'invalid_rotation',message:'Rotate in quarter turns'};
   const footprint=rotatedPrefabFootprint(prefab,rotation),claim=world.claims.find(item=>claimContainsPoint(item,origin.x+.5,origin.z+.5));
   if(!claim) return {ok:false,reason:'claim_required',message:'Prefab placement requires a Claim'};
   const access=claimAccess(client,origin.x,origin.z,'build');
@@ -1759,15 +1764,40 @@ function propertyEditSnapshot(claim){
   return {blocks,doors:insideState(world.doors,(x,z)=>x>=claim.x&&x<claim.x+CLAIM_SIZE&&z>=claim.z&&z<claim.z+CLAIM_SIZE),lights:insideState(world.lights,(x,z)=>x>=claim.x&&x<claim.x+CLAIM_SIZE&&z>=claim.z&&z<claim.z+CLAIM_SIZE)};
 }
 function buildPrefabEditList(placement){
-  const f=placement.footprint,x=placement.x,z=placement.z,y=placement.y,edits=[];
-  const add=(dx,dy,dz,id)=>{ if(dx>=0&&dx<f.w&&dz>=0&&dz<f.d&&y+dy>=1&&y+dy<WORLD_HEIGHT) edits.push({x:x+dx,y:y+dy,z:z+dz,id}); };
-  for(let dz=0;dz<f.d;dz++) for(let dx=0;dx<f.w;dx++) add(dx,0,dz,11);
-  for(let dy=1;dy<f.h-1;dy++) for(let dz=0;dz<f.d;dz++) for(let dx=0;dx<f.w;dx++) if(dx===0||dx===f.w-1||dz===0||dz===f.d-1) add(dx,dy,dz,11);
-  for(let dz=0;dz<f.d;dz++) for(let dx=0;dx<f.w;dx++) add(dx,f.h-1,dz,12);
-  const doorX=Math.floor(f.w/2); add(doorX,1,0,44);
-  if(f.w>6&&f.d>6&&f.h>3){ add(1,2,Math.floor(f.d/2),19); add(f.w-2,2,Math.floor(f.d/2),19); add(Math.floor(f.w/2),2,Math.floor(f.d/2),45); }
-  add(Math.max(1,Math.floor(f.w/2)-1),1,Math.max(1,Math.floor(f.d/2)),50);
-  add(Math.min(f.w-2,Math.floor(f.w/2)+1),1,Math.max(1,Math.floor(f.d/2)),30);
+  const {x,y,z,rotation}=placement, prefab=prefabById(placement.prefabId);
+  const {w,d,h}=prefab.footprint, edits=[];
+  const wall=({Shop:13,Hotel:32,Gallery:36,Workshop:14})[prefab.category]||11;
+  const trim=prefab.category==='Residence'?7:14;
+  // Rotate the entrance, windows and furnishings with the footprint.
+  const add=(u,v,l,id)=>{
+    const [dx,dz]=rotation===90?[d-1-l,u]:rotation===180?[w-1-u,d-1-l]:rotation===270?[l,w-1-u]:[u,l];
+    edits.push({x:x+dx,y:y+v,z:z+dz,id});
+  };
+  for(let l=0;l<d;l++)for(let u=0;u<w;u++){
+    add(u,0,l,11);
+    const side=u===0||u===w-1,front=l===0||l===d-1;
+    for(let v=1;v<h-1;v++){
+      if(!side&&!front)continue;
+      const door=l===0&&u===Math.floor(w/2)&&v<=2;
+      const window=v===2&&(side&&l>=2&&l<d-2||front&&(u===2||u===w-3));
+      add(u,v,l,door?44:side&&front?trim:window?19:wall);
+    }
+    add(u,h-1,l,12);
+  }
+  add(1,1,d-2,50);
+  add(w-2,1,d-2,30);
+  add(1,h-2,1,45);
+  return clearStructureInterior(placement,edits);
+}
+// Generated slopes and tree trunks may otherwise occupy a paid building.
+// Placement was checked against the parcel's existing player blocks.
+function clearStructureInterior({x,y,z,footprint:f},edits){
+  const occupied=new Set(edits.map(e=>editKey(e.x,e.y,e.z)));
+  for(let dx=1;dx<f.w-1;dx++)for(let dz=1;dz<f.d-1;dz++)for(let dy=1;dy<f.h-1;dy++){
+    const key=editKey(x+dx,y+dy,z+dz);
+    if(!occupied.has(key)&&serverBlockIdAt(x+dx,y+dy,z+dz)!==0)
+      edits.push({x:x+dx,y:y+dy,z:z+dz,id:0,role:'builder'});
+  }
   return edits;
 }
 function npcPropertyClaimFrom(claim,npcPropertyId,now){
@@ -2070,9 +2100,10 @@ function constructionEditList(placement,plan){
   for(let dz=0;dz<f.d;dz++) for(let dx=0;dx<f.w;dx++) add(dx,0,dz,11);
   for(let dy=1;dy<f.h-1;dy++) for(let dz=0;dz<f.d;dz++) for(let dx=0;dx<f.w;dx++) if(dx===0||dx===f.w-1||dz===0||dz===f.d-1) add(dx,dy,dz,11);
   for(let dz=0;dz<f.d;dz++) for(let dx=0;dx<f.w;dx++) add(dx,f.h-1,dz,12);
-  const doorX=Math.floor(f.w/2); add(doorX,1,0,44,'decorator');
-  if(f.w>=4&&f.d>=4&&f.h>=4){ add(1,2,Math.floor(f.d/2),19,'decorator'); add(f.w-2,2,Math.floor(f.d/2),19,'decorator'); add(Math.floor(f.w/2),1,Math.floor(f.d/2),45,'decorator'); add(Math.max(1,Math.floor(f.w/2)-1),1,Math.max(1,Math.floor(f.d/2)-1),50,'decorator'); }
-  return [...byKey.values()];
+  const doorX=Math.floor(f.w/2); add(doorX,1,0,44,'decorator'); add(doorX,2,0,44,'decorator');
+  if(f.w>=4&&f.d>=4&&f.h>=4){ add(0,2,Math.floor(f.d/2),19,'decorator'); add(f.w-1,2,Math.floor(f.d/2),19,'decorator'); add(1,2,f.d-1,45,'decorator'); add(Math.max(1,Math.floor(f.w/2)-1),1,Math.max(1,Math.floor(f.d/2)-1),50,'decorator'); }
+  return clearStructureInterior(placement,[...byKey.values()])
+    .sort((a,b)=>Number(a.role==='decorator')-Number(b.role==='decorator'));
 }
 function constructionPreview(client,claimId,planId,x,z){
   const access=constructionClaimFor(client,claimId); if(!access.ok) return access;
@@ -2087,7 +2118,7 @@ function constructionOrder(client,claimId,planId,x,z){
   if(activeOwnerJobs.length>=NPC_CONSTRUCTION_MAX_QUEUE) return {ok:false,reason:'queue_full',message:`You can have at most ${NPC_CONSTRUCTION_MAX_QUEUE} active construction contract(s)`};
   const tx=commitCoinTransaction({playerId:client.playerId,delta:-preview.contractCost,type:'npc_construction_contract',reason:`NPC construction contract: ${preview.plan.name}`,propertyId:preview.claim.id,businessId:preview.license.id});
   if(!tx.ok) return {ok:false,reason:tx.reason,message:`You need ${preview.contractCost.toLocaleString()} Coin for this construction contract; wallet balance is ${(tx.balance??walletSnapshot(client.playerId).balance).toLocaleString()} Coin`,balance:tx.balance??0};
-  const now=new Date().toISOString(),job={id:`job_${crypto.randomBytes(8).toString('hex')}`,claimId:preview.claim.id,ownerId:client.playerId,ownerName:client.name,workshopBusinessId:preview.license.id,planId:preview.plan.id,planName:preview.plan.name,placement:preview.placement,edits:preview.edits.map(edit=>({...edit,applied:false})),appliedEdits:[],status:'queued',stage:'architect',nextEditIndex:0,contract:{currency:'Coin',amount:preview.contractCost,paidTransactionId:tx.tx.id,refunded:false},inspection:null,createdAt:now,startedAt:null,completedAt:null,cancelledAt:null,cancellationReason:null,updatedAt:now};
+  const now=new Date().toISOString(),job={id:`job_${crypto.randomBytes(8).toString('hex')}`,claimId:preview.claim.id,ownerId:client.playerId,ownerName:client.name,workshopBusinessId:preview.license.id,planId:preview.plan.id,planName:preview.plan.name,placement:preview.placement,edits:preview.edits.map(edit=>({...edit,applied:false,wasAir:world.edits[editKey(edit.x,edit.y,edit.z)]===0})),appliedEdits:[],status:'queued',stage:'architect',nextEditIndex:0,contract:{currency:'Coin',amount:preview.contractCost,paidTransactionId:tx.tx.id,refunded:false},inspection:null,createdAt:now,startedAt:null,completedAt:null,cancelledAt:null,cancellationReason:null,updatedAt:now};
   world.constructionJobs.push(job); if(world.constructionJobs.length>500) world.constructionJobs=world.constructionJobs.slice(-500); saveWorld();
   return {ok:true,job,preview,wallet:tx.wallet};
 }
@@ -2099,7 +2130,11 @@ function refundConstructionContract(job,reason){
 }
 function rollbackConstructionEdits(job){
   let removed=0;
-  for(const edit of job.edits||[]){ const key=editKey(edit.x,edit.y,edit.z); if(Number(world.edits[key])===Number(edit.id)){ delete world.edits[key]; world.revision+=1; removed+=1; broadcast({type:'blockUpdate',x:edit.x,y:edit.y,z:edit.z,id:0,revision:world.revision,by:'npc_construction_rollback'}); } }
+  for(const edit of job.edits||[]){ const key=editKey(edit.x,edit.y,edit.z); if(!edit.applied||Number(world.edits[key])!==Number(edit.id))continue;
+    if(edit.wasAir)world.edits[key]=0;else delete world.edits[key];
+    world.revision++;removed++;
+    broadcast({type:'blockUpdate',x:edit.x,y:edit.y,z:edit.z,id:serverBlockIdAt(edit.x,edit.y,edit.z),revision:world.revision,by:'npc_construction_rollback'});
+  }
   job.appliedEdits=[]; job.nextEditIndex=0; (job.edits||[]).forEach(edit=>{edit.applied=false;}); return removed;
 }
 function constructionCancel(client,jobId){
@@ -2123,7 +2158,7 @@ function constructionRunCycle(){
       const next=job.edits[job.nextEditIndex]; if(!next) break;
       if(next.role==='decorator'&&job.stage==='builder') job.stage='decorator';
       const key=editKey(next.x,next.y,next.z);
-      if(world.edits[key]!==undefined&&Number(world.edits[key])!==Number(next.id)){
+      if(world.edits[key]!==undefined&&!(next.wasAir&&world.edits[key]===0)&&Number(world.edits[key])!==Number(next.id)){
         rollbackConstructionEdits(job); refundConstructionContract(job,'a player edit occupied the contract footprint'); job.status='failed'; job.stage='failed'; job.cancellationReason='Contract footprint changed'; job.updatedAt=now; changed=true; failed=true; break;
       }
       world.edits[key]=next.id; world.revision+=1; next.applied=true; job.appliedEdits.push(key); job.nextEditIndex+=1; job.updatedAt=now; changed=true; appliedThisCycle=true;
@@ -2460,7 +2495,8 @@ function validBlockEdit(client, x, y, z) {
 
 function serverPlayerCollides(px,py,pz){
   const half=PHYSICS_CONFIG.player.halfWidth,height=PHYSICS_CONFIG.player.height;
-  const x0=Math.floor(px-half),x1=Math.floor(px+half),y0=Math.floor(py),y1=Math.floor(py+height-.001),z0=Math.floor(pz-half),z1=Math.floor(pz+half);
+  const eps=.0001; // Same half-open bounds as the client collision resolver.
+  const x0=Math.floor(px-half+eps),x1=Math.floor(px+half-eps),y0=Math.floor(py+eps),y1=Math.floor(py+height-eps),z0=Math.floor(pz-half+eps),z1=Math.floor(pz+half-eps);
   for(let y=y0;y<=y1;y++) for(let z=z0;z<=z1;z++) for(let x=x0;x<=x1;x++) if(serverSolidAt(x,y,z)) return true;
   return false;
 }
@@ -2472,6 +2508,13 @@ function serverMotionPathClear(ax,ay,az,bx,by,bz){
   }
   return true;
 }
+// Several simulation frames share one packet. At a corner the player
+// slides along one face before clearing the other. The chord between
+// samples can cut through solid terrain even when both swept legs are clear.
+function serverSlideClear(ax,y,az,bx,bz){
+  return (serverMotionPathClear(ax,y,az,bx,y,az) && serverMotionPathClear(bx,y,az,bx,y,bz)) ||
+         (serverMotionPathClear(ax,y,az,ax,y,bz) && serverMotionPathClear(ax,y,bz,bx,y,bz));
+}
 function serverPlayerInWater(px,py,pz){
   const x=Math.floor(px),z=Math.floor(pz),feet=serverBlockIdAt(x,Math.floor(py+.2),z),eye=serverBlockIdAt(x,Math.floor(py+1.62),z);
   return feet===20||eye===20;
@@ -2482,8 +2525,11 @@ function serverPlayerGrounded(px,py,pz){
 }
 function serverAutoStepPathClear(client,nx,ny,nz){
   const stepHeight=PHYSICS_CONFIG.player.stepHeight,raisedY=client.y+stepHeight;
-  if(serverPlayerCollides(client.x,raisedY,client.z)) return false;
-  if(!serverMotionPathClear(client.x,raisedY,client.z,nx,raisedY,nz)) return false;
+  // The player may first clear an overhang along one axis, then step.
+  const canRiseAt=(x,z)=>serverMotionPathClear(client.x,client.y,client.z,x,client.y,z)
+    && serverMotionPathClear(x,client.y,z,x,raisedY,z)
+    && (serverMotionPathClear(x,raisedY,z,nx,raisedY,nz) || serverSlideClear(x,raisedY,z,nx,nz));
+  if(!canRiseAt(client.x,client.z)&&!canRiseAt(nx,client.z)&&!canRiseAt(client.x,nz)) return false;
   // The final descent is deliberately bounded by STEP_HEIGHT. This accepts a
   // one-block stair/step but not a client-side teleport down a cliff.
   if(ny<client.y||ny>raisedY+.001){
@@ -2505,7 +2551,7 @@ function serverPlayerMotionValid(client,nx,ny,nz,now,motion={}){
   const stepGrounded=wasGrounded || (requestedAutoStep && serverPlayerGrounded(client.x,client.y+0.08,client.z));
   const jumpEdge=motion.jump===true&&client.jump!==true;
   const movement=PHYSICS_CONFIG.movement;
-  const maxSpeed=isFlying?movement.flightSpeed:(inWater?movement.waterSpeed:(motion.sprint===true?movement.sprintSpeed:movement.walkSpeed));
+  const maxSpeed=isFlying?movement.flightSpeed:(startInWater&&inWater?movement.waterSpeed:((motion.sprint===true||client.sprint===true)?movement.sprintSpeed:movement.walkSpeed));
   const dx=nx-client.x,dy=ny-client.y,dz=nz-client.z;
 
   // Validate horizontal and vertical motion independently. The old single
@@ -2517,8 +2563,21 @@ function serverPlayerMotionValid(client,nx,ny,nz,now,motion={}){
   const horizontalAllowance=maxSpeed*elapsed+(client.windowSeconds!==undefined ? .24:.75);
   if(Math.hypot(dx,dz)>horizontalAllowance) return false;
   const upwardSpeed=isFlying?movement.flightSpeed*.8:(startInWater||inWater?3.6:9.4);
-  const downwardSpeed=isFlying?movement.flightSpeed*.8:(startInWater||inWater?3.5:55);
+  const downwardSpeed=isFlying?movement.flightSpeed*.8:(startInWater&&inWater?3.5:55);
   const verticalAllowance=(dy>=0?upwardSpeed:downwardSpeed)*elapsed+(client.windowSeconds!==undefined ? .45:.75);
+  // The player can land, then jump or step before the next packet.
+  // Verify the intermediate foot position, both swept legs and the total
+  // travel budget against the server world. Never accept a ground bit alone.
+  if(!isFlying&&dy>0&&(jumpEdge||requestedAutoStep)&&Array.isArray(motion.support)){
+    const [x,y,z]=motion.support;
+    if([x,y,z].every(Number.isFinite)&&y<=client.y+.001&&client.y-y<=downwardSpeed*elapsed+.001&&
+       Math.hypot(x-client.x,z-client.z)+Math.hypot(nx-x,nz-z)<=horizontalAllowance&&
+       serverPlayerGrounded(x,y,z)&&serverMotionPathClear(client.x,client.y,client.z,x,y,z)){
+      if(jumpEdge&&ny-y<=upwardSpeed*elapsed+.001&&serverMotionPathClear(x,y,z,nx,ny,nz))return true;
+      if(requestedAutoStep&&!startInWater&&PHYSICS_CONFIG.movement.autoStep&&ny-y<=PHYSICS_CONFIG.player.stepHeight+.001&&
+         serverAutoStepPathClear({x,y,z},nx,ny,nz))return true;
+    }
+  }
   if(Math.abs(dy)>verticalAllowance&&!(requestedAutoStep&&stepGrounded&&dy>0&&dy<=PHYSICS_CONFIG.player.stepHeight+.08)) return false;
 
   // A jump impulse may only begin while grounded (or while swimming). The
@@ -2529,6 +2588,11 @@ function serverPlayerMotionValid(client,nx,ny,nz,now,motion={}){
 
   const directPathClear=serverMotionPathClear(client.x,client.y,client.z,nx,ny,nz);
   if(directPathClear) return true;
+  if(serverPlayerCollides(nx,ny,nz)) return false;
+  if(serverMotionPathClear(client.x,client.y,client.z,client.x,ny,client.z) &&
+     serverSlideClear(client.x,ny,client.z,nx,nz)) return true;
+  if(dy!==0 && serverSlideClear(client.x,client.y,client.z,nx,nz) &&
+     serverMotionPathClear(nx,client.y,nz,nx,ny,nz)) return true;
   if(!isFlying&&stepGrounded&&!startInWater&&PHYSICS_CONFIG.movement.autoStep&&serverAutoStepPathClear(client,nx,ny,nz)) return true;
   return false;
 }
@@ -2550,6 +2614,8 @@ function commitEdit(client, x, y, z, id, oldId = null) {
     send(client.ws,{type:'editRejected',reason:'block_occupied',x,y,z});
     return false;
   }
+  delete world.doors[key];
+  delete world.lights[key];
   world.edits[key] = id;
   world.revision += 1;
   broadcast({ type: 'blockUpdate', x, y, z, id, revision: world.revision, by: client.id });
@@ -3275,7 +3341,7 @@ function purchaseNpcClaim(client,result){
       if(!purchase.ok) return send(ws,{type:'prefabRejected',prefabId:result.prefab.id,reason:purchase.reason,message:purchase.message,price:purchase.price,balance:purchase.balance,currency:'Coin'});
       send(ws,{type:'walletUpdate',wallet:purchase.wallet});
       send(ws,{type:'prefabPlaced',prefabId:result.prefab.id,placement:purchase.placement,blocksPlaced:purchase.blocksPlaced,price:result.prefab.price,wallet:purchase.wallet});
-      send(ws,propertyReportMessage(playerClaim(client.playerId)));
+      send(ws,propertyReportMessage(world.claims.find(c=>claimContainsPoint(c,purchase.placement.x+.5,purchase.placement.z+.5))));
       return;
     }
 
@@ -3313,6 +3379,7 @@ function purchaseNpcClaim(client,result){
         sprint:message.sprint===true,
         fly:message.fly===true,
         jump:message.jump===true,
+        support:message.support,
         autoStep:message.autoStep===true
       };
       if(!serverPlayerMotionValid(client,nextX,nextY,nextZ,now,motion)){
@@ -3339,11 +3406,23 @@ function purchaseNpcClaim(client,result){
       const access=claimAccess(client,x,z,'use'); if(!access.ok) return rejectPermission(ws,x,y,z,access);
       const key=editKey(x,y,z);
       if(message.type==='doorToggle'){
+        if(serverBlockIdAt(x,y,z)!==44)return send(ws,{type:'editRejected',reason:'not_a_door',x,y,z});
         const open=world.doors[key]!==true;
-        if(open) world.doors[key]=true; else delete world.doors[key];
-        world.revision+=1;
-        broadcast({type:'doorState',x,y,z,open,revision:world.revision,by:client.id});
+        // A full doorway has two adjacent blocks. Toggle both parts together.
+        const mate=[y-1,y+1].find(h=>serverBlockIdAt(x,h,z)===44);
+        const parts=mate===undefined?[y]:[y,mate];
+        if(!open&&joinedClients().some(p=>Math.abs(p.x-x-.5)<.8&&Math.abs(p.z-z-.5)<.8&&
+          parts.some(h=>p.y<h+1&&p.y+PHYSICS_CONFIG.player.height>h))){
+          return send(ws,{type:'editRejected',reason:'doorway_occupied',x,y,z});
+        }
+        world.revision++;
+        for(const h of parts){
+          const part=editKey(x,h,z);
+          if(open)world.doors[part]=true;else delete world.doors[part];
+          broadcast({type:'doorState',x,y:h,z,open,revision:world.revision,by:client.id});
+        }
       }else{
+        if(serverBlockIdAt(x,y,z)!==45)return send(ws,{type:'editRejected',reason:'not_a_lantern',x,y,z});
         const on=world.lights[key]!==false;
         const nextOn=!on;
         if(nextOn) delete world.lights[key]; else world.lights[key]=false;
