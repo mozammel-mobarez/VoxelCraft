@@ -2,6 +2,8 @@
 const {test}=require('node:test'),{fork}=require('node:child_process'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const assert=require('node:assert/strict'),{once}=require('node:events'),WebSocket=require('ws');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Each test file can run alone, including from a clean checkout.
+require('../build-client');
 test('20 live sockets, mixed protocols, position acknowledgments and authenticated rejoin',{timeout:30000},async t=>{
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'multivc-'));
  const child=fork(path.resolve(__dirname,'../server.js'),[],{silent:true,env:{...process.env,TURSO_DATABASE_URL:'',TURSO_AUTH_TOKEN:'',HOST:'127.0.0.1',DATA_DIR:tmp,PORT:'0',NODE_ENV:'test',MAX_PLAYERS:'20'}});

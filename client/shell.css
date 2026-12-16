@@ -1,0 +1,115 @@
+/* Multiplayer menus and HUD */
+:root{--mint:#84edbc;--ink:#101c29;--line:#324453;--dim:#b3c5cf;color-scheme:dark}
+#hud .invItem div,#inventory #invGrid .invItem div{font-size:11px}
+#inventory .invItem{border:1px solid var(--line);border-radius:9px;box-shadow:none}
+.overlay .panel :is(.prefabCard,.constructionCard){background:#162838;border:1px solid var(--line);border-radius:10px;gap:7px;padding:14px}
+.overlay .panel :is(.prefabCard,.marketCard,.constructionCard,.phaseCard,.businessCard) h3{font-size:15px;color:#fff}
+.overlay .panel :is(.prefabCard,.marketCard,.constructionCard,.businessCard,.phaseCard) :is(div,button),.overlay .panel :is(#prefabReviewMeta,#prefabReviewDescription,#prefabReviewStatus){font-size:13px;line-height:1.5}
+.overlay .panel :is(.prefabCard,.marketCard,.constructionCard,.businessCard,.phaseCard) button{border-radius:7px;min-height:36px}
+.overlay .panel button:disabled{opacity:.52}
+#mapOverlay .panel :is(#propertyReportPanel,#landQuoteCard,#claimPermissionPanel):empty{display:none}
+#mapOverlay .panel :is(#propertyReportPanel,#landQuoteCard) *{font:inherit;line-height:1.6}
+@media(max-width:779px){
+  #mapOverlay .panel #btnMapClose{position:sticky;bottom:0;box-shadow:0 10px 12px #101c29}
+  #landscape:after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,#092237b0,transparent 52%)}
+  #landscape div{z-index:1}
+}
+body,.overlay input,.overlay select,.overlay .btn,.overlay .panel{font-family:system-ui,'Segoe UI',sans-serif}
+.overlay{background:#051020bb;backdrop-filter:none}
+.overlay .panel{background:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 70px #0006;padding:26px;line-height:1.45;font-size:14px}
+.overlay .panel h1,.overlay .panel h2{color:#f5fbff;letter-spacing:-.5px;text-shadow:none}
+.overlay .panel h1{font-size:24px;font-weight:800}
+.overlay .panel h2{font-size:16px}
+.overlay .panel .sub,.overlay .opt label,.overlay .keys,.overlay .panel .fileHint{color:var(--dim);font-size:13px;line-height:1.5;text-shadow:none}
+.overlay .panel .btn,.overlay .panel input:not([type=range]),.overlay .panel select,.overlay .panel .opt input:not([type=range]){
+  box-shadow:none;border:1px solid var(--line);border-radius:8px;background:#0a1521;color:#e6f3ff;font-size:14px;line-height:1.4;padding:11px 14px;min-width:0;min-height:42px
+}
+.overlay .panel .btn{background:#223446;font-weight:650;text-shadow:none;cursor:pointer;margin:4px 0}
+.overlay .panel .btn:hover{background:#304960}
+.overlay .panel .btn.green,#mapOverlay.firstPlot #suggestLand{background:var(--mint);color:#0d3027;border-color:transparent}
+.overlay .panel .btn.green:hover,#mapOverlay.firstPlot #suggestLand:hover{background:#a5f6d1}
+.overlay .panel .btn.red{color:#ffbfb9;background:#462731}
+.overlay .panel .btn:disabled{opacity:.55;cursor:wait}
+.overlay :focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.overlay .panel .opt{margin:12px 0}
+.overlay .panel .opt label{margin:0 0 6px;font-weight:500}
+.overlay .panel .opt input::placeholder{color:#879dad}
+body:has(.overlay.show) :is(#hud,#touch,#netInfo,#buildGuide){visibility:hidden}
+#menu.signIn{background:radial-gradient(ellipse at 30% 50%,#21425a,#07131e 70%)}
+#menu.signIn .panel{display:grid;grid-template-columns:1.2fr 1fr;width:min(990px,94vw);padding:0;max-height:94dvh}
+#menu:not(.signIn) :is(#welcome,#landscape),#menu.signIn #gameHome{display:none}
+#landscape{position:relative;overflow:hidden;min-height:548px}
+#landscape canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#landscape div{position:absolute;top:8%;left:0;width:100%;text-align:center}
+#landscape h1,#gameHome h1{font-weight:950;font-size:clamp(35px,5vw,62px);letter-spacing:-3px;line-height:1.15;text-shadow:0 4px #16394b}
+#menu h1 span,#welcome small{color:var(--mint)}
+#landscape p{color:#edf7ff;font-weight:500;font-size:clamp(12px,1.2vw,15px)}
+#welcome{padding:40px clamp(24px,4vw,50px);align-self:center;text-align:left}
+#welcome small,#destinations h2{font-weight:750;text-transform:uppercase;letter-spacing:2px;font-size:11px}
+#welcome h2{font-size:30px;letter-spacing:-1.2px;margin:6px 0}
+#welcome p{font-size:14px;color:var(--dim);margin-bottom:22px;line-height:1.55}
+#welcome input,#welcome #btnMpConnect{width:100%;min-height:46px}
+#welcome #btnMpConnect{margin-top:10px;font-size:16px}
+#menu #mpStatus,#menu #mpPlayers,#menu #walletStatus{border:0;background:none;box-shadow:none;font-size:12px;line-height:1.4;padding:6px 0;color:var(--dim);margin:0}
+#menu #mpStatus:empty{display:none}
+#menu #mpStatus.error{color:#ffb5ac}
+#gameHome{display:grid;text-align:left;gap:12px}
+#gameHome header,#playRow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#gameHome header h1{font-size:30px;letter-spacing:-1.5px}
+#gameHome #walletStatus{color:#ffe19b}
+#destinations{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+#destinations h2{color:#8ec3d3;margin:6px 0}
+#destinations button{text-align:left}
+#gameHome summary{padding:14px 0;cursor:pointer;border-block:1px solid var(--line);font-weight:bold}
+#gameHome .keys div{font-size:13px;line-height:1.7}
+#gameHome #btnMpDisconnect{width:auto;justify-self:start;background:none;border:none;color:#ffa7a0;font-size:13px;padding:0}
+#gameHome #mpPlayers{max-height:70px;overflow:auto}
+#gameHome .opt[hidden]{display:none}
+#mapOverlay .panel #claimControls .btn,#mapOverlay .panel #claimStatus,#mapOverlay .panel .mapLegend{font:600 13px/1.5 system-ui,sans-serif;width:100%}
+#mapOverlay .panel #claimControls .btn{margin:4px 0;min-height:40px}
+#mapOverlay .panel .mapLegend{font-size:11px;font-weight:500;max-width:430px;white-space:normal}
+#mapOverlay.firstPlot :is(#propertyReportPanel,#btnClaimCancel,#landQuoteCard){display:none!important}
+#mapOverlay .panel #claimStatus{padding:8px 0;text-align:left}
+#mapOverlay .panel #claimControls.show{display:block;min-width:0;max-width:100%;margin:0}
+#mapOverlay #worldMapStage{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#mapOverlay #btnMapClose{width:100%;margin:0!important}
+@media(min-width:780px){
+  #mapOverlay .panel{display:grid;grid-template-columns:1.2fr 1fr;gap:10px 24px;align-items:center;padding:24px;width:min(930px,95vw)}
+  #mapOverlay .panel h1,#mapOverlay #mapHelp{grid-column:1/-1;margin:0}
+  #mapOverlay .panel #worldMapStage{width:min(46vw,52vh,410px);height:min(46vw,52vh,410px);grid-row:3;grid-column:1}
+  #mapOverlay .mapLegend{grid-row:4;grid-column:1}
+  #mapOverlay #claimControls{grid-column:2;grid-row:3;max-height:54vh;overflow:auto;padding:4px 8px}
+  #mapOverlay #btnMapClose{grid-column:2;grid-row:4}
+}
+.overlay .panel :is(.phaseCard,.storeCard,.marketCard,.businessCard,.objectCard,#businessSetup,#propertyReportPanel,#landQuoteCard){border:1px solid var(--line);border-radius:10px;background:#142537;box-shadow:none;padding:14px}
+.overlay .panel :is(.phaseMeta,.storeMeta,.marketMeta,.businessMeta,.phaseCard,.objectNote,.storeCard,.marketCard,.businessCard,.phaseCard h3,#storeStatus,#businessStatus,#constructionStatus,#rentalStatus,#marketStatus,#companyStatus,#auctionStatus,#gameDialogMessage,#gameDialogFields label,#gameDialogError){font-size:13px;line-height:1.55}
+.overlay .panel :is(.phaseCard,.businessCard,.marketCard) .row{flex-wrap:wrap}
+#hud :is(#walletHud,#ownershipTag,#healthHud,#hotbar,#debug,#interactionHint),body #buildGuide,body #netInfo{background:#0b1722d9;border:1px solid #d6faff32;box-shadow:0 3px 12px #0002;border-radius:9px;text-shadow:none;font:600 12px/1.4 system-ui,sans-serif}
+#hud #debug{left:14px;top:104px}
+#hud #ownershipTag{top:50px}
+#hud .slot{border-radius:5px;box-shadow:none;background:#ffffff14;border:1px solid #ffffff36}
+#hud .slot.sel{outline:2px solid var(--mint);background:#74ebba40}
+#hud .slot span,#hud #healthLabel{font-size:11px}
+#hud #vignette{box-shadow:inset 0 0 110px #0013244a}
+#hud #miniMapStage{border-radius:8px;overflow:hidden}
+@media(max-width:779px){
+  #menu.signIn .panel{grid-template-columns:1fr;width:min(95vw,460px)}
+  #landscape{min-height:140px;height:22vh;max-height:190px}
+  #landscape div{text-align:left;padding:18px;top:0}
+  #landscape h1{text-align:left;font-size:35px;letter-spacing:-1.8px}
+  #landscape canvas{object-position:50% 45%}
+  #landscape p{display:none}
+  #welcome{padding:20px 24px}
+  #welcome h2{font-size:25px}
+  #welcome p{margin:6px 0 12px}
+  #welcome input{font-size:16px}
+  #destinations{grid-template-columns:1fr;gap:5px}
+  #mapOverlay .panel .mapLegend{display:none}
+  #mapOverlay .panel #worldMapStage{height:min(34vh,72vw);width:min(34vh,72vw)}
+  #mapOverlay .panel{padding:16px}
+  .overlay .panel{padding:16px}
+  #hud #hotbar{gap:2px}
+  #hud #hotbar .slot{width:min(9vw,44px);height:min(9vw,44px)}
+  #hud .slot canvas{max-width:95%;height:auto}
+  body #buildGuide{font-size:11px;max-width:52vw}
+}

@@ -87,6 +87,8 @@ function openAndJoin(port) {
   });
 }
 
+// Each test file can run alone, including from a clean checkout.
+require('../build-client');
 test('server exposes public APIs and authenticates a WebSocket player', async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'voxelcraft-server-test-'));
   const port = 18000 + Math.floor(Math.random() * 1000);

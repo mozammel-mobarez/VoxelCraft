@@ -14,6 +14,7 @@ function readSource() {
 }
 
 function injectServerDeployment(html) {
+  const asset=name=>fs.readFileSync(path.join(serverDir,'client',name),'utf8');
   const serverStyle = `
 <style id="voxelcraft-server-style">
   /* The public deployment is multiplayer-only. Keep the local client source
@@ -22,7 +23,7 @@ function injectServerDeployment(html) {
   #seedInput,.opt:has(#seedInput),.opt:has(#mpServer),#mpServer,
   .serverLocalHint { display:none !important; }
   #btnMpDisconnect { display:inline-block; }
-  #menu .serverAuthNote { color:#9bf0a4; }
+  ${asset('shell.css')}
 </style>`;
 
   html = html.replace('</head>', `${serverStyle}\n<script>window.__SERVER_DEPLOYMENT__=true;</script>\n</head>`);
@@ -36,8 +37,12 @@ function injectServerDeployment(html) {
 
   const serverResumePatch = `
 <script>
-if(SERVER_DEPLOYMENT){
+if(window.__SERVER_DEPLOYMENT__&&!window.__voxelFatalShown){
+  ${asset('landscape.js')}
+  ${asset('shell.js')}
+  const setView=arrangeServerMenu();
   window.setServerAuthFormVisible=function(show){
+    setView(show);
     for(const id of ['btnMpDisconnect','btnResume','walletStatus']) document.getElementById(id).style.setProperty('display',show?'none':'block','important');
     ['mpUsername','mpPassword','mpName'].forEach(id=>{const el=document.getElementById(id);if(el&&el.parentElement)el.parentElement.style.display=show?'':'none';});
     const login=document.getElementById('btnMpConnect'); if(login)login.style.display=show?'':'none';
@@ -47,7 +52,7 @@ if(SERVER_DEPLOYMENT){
     try{token=localStorage.getItem(SERVER_SESSION_STORAGE_KEY)||'';username=localStorage.getItem('voxelcraftMpUsername')||'';name=localStorage.getItem('voxelcraftMpName')||username; }catch(error){}
     if(!token||!username){
       window.setServerAuthFormVisible(true);
-      setMpStatus('OFFLINE · LOGIN REQUIRED');
+      setMpStatus('');
       return;
     }
     const connect=()=>{
@@ -73,5 +78,12 @@ if(SERVER_DEPLOYMENT){
 
 const html = injectServerDeployment(readSource());
 fs.mkdirSync(publicDir, { recursive: true });
-fs.writeFileSync(outputPath, html);
+// Readers must never see an empty or partly written bundle.
+const temporaryPath = outputPath + '.' + process.pid + '.tmp';
+try {
+  fs.writeFileSync(temporaryPath, html);
+  fs.renameSync(temporaryPath, outputPath);
+} finally {
+  fs.rmSync(temporaryPath, { force: true });
+}
 console.log(`Generated ${path.relative(process.cwd(), outputPath)} from ${path.relative(process.cwd(), sourcePath)}`);
