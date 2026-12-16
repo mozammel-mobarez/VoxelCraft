@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { Worker } = require('node:worker_threads');
 const { WebSocketServer, WebSocket } = require('ws');
 
 const HOST = process.env.HOST || '0.0.0.0';
@@ -241,6 +242,7 @@ function savePlayerProfiles(){
   }
 }
 function atomic(fn){
+  if (remoteStore.writerConflict) throw new Error('Storage writer has changed');
   if(transaction)return fn();
   sqliteDb.exec('BEGIN IMMEDIATE');
   const tx=transaction={worlds:new Set(),out:[]};
@@ -320,7 +322,7 @@ function restoreFullBackup(payload){
   atomicWriteJson(path.join(DATA_DIR,'before-restore-'+Date.now()+'.json'),fullBackupSnapshot());
   atomic(()=>{
     store.clear();profileVersions.clear();storedLedger=0;
-    worlds.clear();serverMapTileCache.clear();serverEditTopRevision=-1;
+    worlds.clear();serverEditTopRevision=-1;
     for(const w of fresh){worlds.set(w.id,w);saveWorldRecord(w)}
     activeWorldId=payload.activeWorldId;world=worlds.get(activeWorldId);store.set('active',activeWorldId);
     accounts.clear();playerProfiles.clear();spawnReservations.clear();
@@ -343,7 +345,7 @@ function restoreFullBackup(payload){
   return {files:Object.keys(f).length,accounts:accounts.size,profiles:playerProfiles.size,ledger:coinLedger.length,worlds:worlds.size,activeWorldId};
 }
 function savePosition(c){
-  if(c.joined&&running)sqliteDb.prepare('INSERT OR REPLACE INTO positions VALUES(?,?,?,?,?,?)').run(world.id,c.playerId,c.x,c.y,c.z,c.health||100);
+  if(c.joined&&running&&!remoteStore.writerConflict)sqliteDb.prepare('INSERT OR REPLACE INTO positions VALUES(?,?,?,?,?,?)').run(world.id,c.playerId,c.x,c.y,c.z,c.health||100);
 }
 function resumePosition(c){
   const p=sqliteDb.prepare('SELECT * FROM positions WHERE world=? AND player=?').get(world.id,c.playerId);
@@ -354,6 +356,11 @@ function resumePosition(c){
 function dispatch(client,msg,fn){
   if(!running)return;
   const ws=client.ws;
+  if (remoteStore.writerConflict) {
+    send(ws, { type: 'error', message: 'This server is changing versions. Reconnecting…' });
+    ws.close(1012, 'Service restart');
+    return;
+  }
   ws.requestId=typeof msg.requestId==='string'?msg.requestId.slice(0,80):null;
   try{
     if(['playerState','ping','chat','chunkRequest','landInspect','propertyAnalyze','claimPreview','prefabPreview'].includes(msg.type))return fn();
@@ -754,7 +761,7 @@ function loadWorldFile(filePath,id){
 function loadAllWorlds(){
   ensureWorldDir();
   worlds.clear();
-  serverMapTileCache.clear();serverEditTopRevision=-1;
+  serverEditTopRevision=-1;
   const saved=store.read();
   if(saved.length){
     for(const w of saved)worlds.set(w.id,w);
@@ -1322,12 +1329,11 @@ function computeMapColumnPixel(c, west, east, north, south) {
 
 const MAP_TILE_SIZE = 64;
 const serverMapTileCache = new Map();
-function serverMapTileCacheKey(tx,tz,step){ return `${world.id}:${world.seed}:${world.revision}:${tx}:${tz}:${step}`; }
-function serverMapTile(tx,tz,step,sharedEditColumns=null){
-  const key=serverMapTileCacheKey(tx,tz,step),cached=serverMapTileCache.get(key);
-  if(cached){ serverMapTileCache.delete(key); serverMapTileCache.set(key,cached); return cached; }
+function serverMapTile(tx, tz, step, editColumns, key) {
+  const cached = serverMapTileCache.get(key);
+  if(cached){ serverMapTileCache.delete(key); serverMapTileCache.set(key,cached); return { ...cached, revision: world.revision }; }
   const size=MAP_TILE_SIZE,worldSize=size*step,originX=tx*worldSize,originZ=tz*worldSize;
-  const editColumns=sharedEditColumns||serverMapEditColumns(),cabinCache=new Map(),padded=size+2,columns=new Array(padded*padded);
+  const cabinCache=new Map(),padded=size+2,columns=new Array(padded*padded);
   for(let gz=-1;gz<=size;gz++) for(let gx=-1;gx<=size;gx++){
     const x=originX+gx*step,z=originZ+gz*step;
     columns[(gz+1)*padded+(gx+1)]=serverMapVisibleColumn(x,z,editColumns);
@@ -1367,16 +1373,117 @@ function serverMapTile(tx,tz,step,sharedEditColumns=null){
   serverMapTileCache.set(key,tile); if(serverMapTileCache.size>512) serverMapTileCache.delete(serverMapTileCache.keys().next().value);
   return tile;
 }
-function serverMapTiles(url){
-  const centerX=integer(url.searchParams.get('x'),0),centerZ=integer(url.searchParams.get('z'),0),radius=clamp(integer(url.searchParams.get('radius'),96),48,420),requestedStep=Number(url.searchParams.get('step')),step=requestedStep===4?4:(requestedStep===2?2:1),size=MAP_TILE_SIZE,worldSize=size*step;
-  const minTX=Math.floor((centerX-radius)/worldSize),maxTX=Math.floor((centerX+radius)/worldSize),minTZ=Math.floor((centerZ-radius)/worldSize),maxTZ=Math.floor((centerZ+radius)/worldSize);
-  const tiles=[],editColumns=serverMapEditColumns();
-  for(let tz=minTZ;tz<=maxTZ;tz++) for(let tx=minTX;tx<=maxTX;tx++){
-    if(tiles.length>=49) break;
-    tiles.push(serverMapTile(tx,tz,step,editColumns));
+function mapTileCells(tx, tz, span) {
+  const cells = [];
+  const minX = Math.floor((tx * span - 1) / 16);
+  const minZ = Math.floor((tz * span - 1) / 16);
+  const maxX = Math.floor(((tx + 1) * span) / 16);
+  const maxZ = Math.floor(((tz + 1) * span) / 16);
+  for (let z = minZ; z <= maxZ; z++) {
+    for (let x = minX; x <= maxX; x++) cells.push(x + ',' + z);
   }
-  return {type:'mapTiles',worldId:world.id,seed:world.seed,revision:world.revision,step,size,centerX,centerZ,radius,tiles};
+  return cells;
 }
+
+function mapSnapshot(url) {
+  const centerX = clamp(integer(url.searchParams.get('x'), 0), -100000, 100000);
+  const centerZ = clamp(integer(url.searchParams.get('z'), 0), -100000, 100000);
+  const radius = clamp(integer(url.searchParams.get('radius'), 96), 48, 420);
+  const requestedStep = Number(url.searchParams.get('step'));
+  const step = [2, 4].includes(requestedStep) ? requestedStep : 1;
+  const size = MAP_TILE_SIZE;
+  const span = size * step;
+  const coords = [];
+  const cells = new Map();
+  const indexed = indexWorld(world).cells;
+  for (let tz = Math.floor((centerZ - radius) / span); tz <= Math.floor((centerZ + radius) / span) && coords.length < 49; tz++) {
+    for (let tx = Math.floor((centerX - radius) / span); tx <= Math.floor((centerX + radius) / span) && coords.length < 49; tx++) {
+      coords.push([tx, tz]);
+      for (const key of mapTileCells(tx, tz, span)) {
+        if (cells.has(key)) continue;
+        const edits = indexed.get(key);
+        if (edits?.size) cells.set(key, [...edits]);
+      }
+    }
+  }
+  return {
+    metadata: { type: 'mapTiles', worldId: world.id, seed: world.seed, revision: world.revision, step, size, centerX, centerZ, radius },
+    coords,
+    cells
+  };
+}
+
+// Used only inside the worker, which owns its world view and terrain caches.
+function renderMapSnapshot({ metadata, coords, cells }) {
+  world = { id: metadata.worldId, seed: metadata.seed, revision: metadata.revision, edits: Object.fromEntries([...cells.values()].flat()) };
+  const columns = serverMapEditColumns();
+  const cellHashes = new Map();
+  for (const [key, edits] of cells) {
+    cellHashes.set(key, crypto.createHash('sha256').update(JSON.stringify(edits)).digest('hex'));
+  }
+  const span = metadata.size * metadata.step;
+  const tiles = coords.map(([tx, tz]) => {
+    const editsHash = crypto.createHash('sha256');
+    for (const cell of mapTileCells(tx, tz, span)) {
+      if (cellHashes.has(cell)) editsHash.update(cell + ':' + cellHashes.get(cell) + ';');
+    }
+    const key = [world.id, world.seed, tx, tz, metadata.step, editsHash.digest('hex')].join(':');
+    return serverMapTile(tx, tz, metadata.step, columns, key);
+  });
+  return { ...metadata, tiles };
+}
+
+let mapWorker;
+let mapJobId = 0;
+const mapJobs = new Map();
+
+function queueMapSnapshot(url) {
+  // Bound the queue so free-tier instances retain CPU and memory for game traffic.
+  if (mapJobs.size >= 3) return null;
+  if (!mapWorker) {
+    const worker = new Worker(path.join(__dirname, 'map-worker.js'));
+    mapWorker = worker;
+    worker.on('message', ({ id, result, error }) => {
+      const job = mapJobs.get(id);
+      if (!job) return;
+      mapJobs.delete(id);
+      clearTimeout(job.timer);
+      if (error) job.reject(new Error(error));
+      else job.resolve(result);
+    });
+    const failWorker = (error) => {
+      if (mapWorker !== worker) return;
+      mapWorker = null;
+      for (const job of mapJobs.values()) {
+        clearTimeout(job.timer);
+        job.reject(error);
+      }
+      mapJobs.clear();
+    };
+    worker.on('error', failWorker);
+    worker.on('exit', () => failWorker(new Error('Map worker exited')));
+    worker.unref();
+  }
+  const id = ++mapJobId;
+  const snapshot = mapSnapshot(url);
+  const worker = mapWorker;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      // Queued requests share the worker. Kill it so abandoned work cannot pile up.
+      worker.terminate().catch(() => {});
+    }, 7000);
+    timer.unref();
+    mapJobs.set(id, { resolve, reject, timer });
+    try {
+      worker.postMessage({ id, snapshot });
+    } catch (error) {
+      clearTimeout(timer);
+      mapJobs.delete(id);
+      reject(error);
+    }
+  });
+}
+
 let serverEditTopRevision=-1,topWorld=null,serverTopCache=new Map();
 function rebuildServerEditCaches(){
  if(topWorld!==world||serverEditTopRevision!==world.revision){
@@ -2350,7 +2457,7 @@ function movementWindow(c,m,now){
   c.seenSeq=m.seq;
   const elapsed=Math.max(0,now-(c.clockAt||c.lastStateAt||now));
   c.clockAt=now;
-  const budget=Math.min(1200,(c.credit??120)+elapsed);
+  const budget=Math.min(2400,(c.credit??120)+elapsed);
   const step=Math.max(10,Math.min(500,Number(m.elapsedMs)||50));
   c.windowSeconds=Math.min(step,budget)/1000;
   c.credit=Math.max(0,budget-step);
@@ -2644,11 +2751,26 @@ function createRandomWorld(payload={}){
 }
 
 async function handleApi(req, res, url) {
-  if(url.pathname==='/readyz')return json(res,running?200:503,{ok:running,cloud:remoteStore.enabled,synced:!!remoteStore.lastPushAt,healthy:!remoteStore.lastError});
+  if (url.pathname === '/readyz') {
+    const ready = running && !remoteStore.writerConflict;
+    return json(res, ready ? 200 : 503, {
+      ok: ready, cloud: remoteStore.enabled, synced: !!remoteStore.lastPushAt && !remoteStore.lastError,
+      healthy: !remoteStore.lastError
+    });
+  }
+  if (remoteStore.writerConflict && !['GET', 'HEAD'].includes(req.method)) {
+    return json(res, 503, { error: 'Storage writer has changed' });
+  }
   if(url.pathname==='/api/admin/storage'&&authorized(req))return json(res,200,{...remoteStore.status(),worlds:worlds.size,transactions:coinLedger.length});
   if (url.pathname === '/healthz') return json(res, 200, { ok: true });
   if ((url.pathname === '/api/map/tiles' || url.pathname === '/api/map') && req.method === 'GET') {
-    return json(res, 200, serverMapTiles(url));
+    try {
+      const result = await queueMapSnapshot(url);
+      if (result) return json(res, 200, result);
+    } catch (error) {
+      log('Map rendering failed:', error.message);
+    }
+    return json(res, 503, { error: 'Map rendering temporarily unavailable' }, { 'Retry-After': '2' });
   }
   if (url.pathname === '/api/land/quote' && req.method === 'GET') {
     const x=Number(url.searchParams.get('x')),z=Number(url.searchParams.get('z'));
@@ -2824,7 +2946,7 @@ async function handleApi(req, res, url) {
       importWorldPayload(payload);
       const ok = saveWorld();
       if (ok) {
-        serverMapTileCache.clear();serverEditTopRevision=-1;sqliteDb.prepare('DELETE FROM positions WHERE world=?').run(world.id);switchActiveWorld(world.id);
+        serverEditTopRevision=-1;sqliteDb.prepare('DELETE FROM positions WHERE world=?').run(world.id);switchActiveWorld(world.id);
         broadcast({ type: 'system', message: 'World was replaced from an administrator JSON file' });
       }
       return json(res, ok ? 200 : 500, { ok, edits: Object.keys(world.edits).length, seed: world.seed });
@@ -3410,7 +3532,7 @@ function purchaseNpcClaim(client,result){
 const timers=[];
 function every(ms,fn,tx=false){
   timers.push(setInterval(()=>{
-    if(!running)return;
+    if(!running||remoteStore.writerConflict)return;
     try{if(tx)atomic(fn);else fn()}catch(error){log('Scheduled update failed',error.message)}
   },ms));
 }
@@ -3472,11 +3594,13 @@ server.listen(PORT, HOST, () => {
 function shutdown(signal) {
   if(!running)return;for(const c of clients.values())savePosition(c);running=false;for(const t of timers)clearInterval(t);
   log(signal, 'received; saving database and world');
-  savePlayerProfiles();
-  saveAccounts();
-  saveCoinLedger();
-  saveSpawnReservations();
-  saveWorld();
+  if (!remoteStore.writerConflict) {
+    savePlayerProfiles();
+    saveAccounts();
+    saveCoinLedger();
+    saveSpawnReservations();
+    saveWorld();
+  }
 
   for (const client of clients.values()) client.ws.close(1001, 'Server shutting down');
   remoteStore.stop();
@@ -3497,7 +3621,7 @@ if(require.main===module){
  module.exports={boot,atomic,authenticateAccount,commitCoinTransaction,walletSnapshot,saveWorld,marketListClaim,marketBuyClaim,
   rentalCreateOffer,rentalAccept,runRentalCycle,claimAccess,analyzeProperty,propertyCompletion,runBusinessCycle,businessRegister,
   serverTopAt,switchActiveWorld,createRandomWorld,validateClaimRequest,landRegistryEntry,fullBackupSnapshot,restoreFullBackup,
-  movementWindow,serverPlayerMotionValid,worldState,sellPropertyToNpc,dispatch,savePosition,resumePosition,
+  movementWindow,serverPlayerMotionValid,renderMapSnapshot,worldState,sellPropertyToNpc,dispatch,savePosition,resumePosition,
   get world(){return world},get db(){return sqliteDb},get ledger(){return coinLedger},
   close(){running=false;sqliteDb.close();profileVersions.clear();storedLedger=0}
  };

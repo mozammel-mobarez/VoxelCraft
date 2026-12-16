@@ -12,7 +12,9 @@ test('checkpoint publish, cold boot, injected network errors, stale writer, corr
   const c=new Cloud({dataDir,url:'http://localhost',token:'test'});
   c.execute=async queries=>queries.map(({sql,args=[]})=>{
    if(c.fail&&sql.includes(c.fail))throw Error('network failure');
-   return remote.prepare(sql).all(...args);
+   const result = remote.prepare(sql).all(...args);
+   if (c.loseReply && sql.startsWith('UPDATE vc_head')) throw Error('response lost after commit');
+   return result;
   });
   return c;
  }
@@ -34,7 +36,18 @@ test('checkpoint publish, cold boot, injected network errors, stale writer, corr
  first.fail=null;assert.ok((await first.push()).pushed);
  c.db.exec("UPDATE world_state SET meta='stale'");
  assert.match((await c.push()).error,/head changed/);
+ assert.equal(c.writerConflict,true);
+ c.execute=()=>assert.fail('Retired writer must not attempt another upload');
+ assert.match((await c.push({force:true})).error,/head changed/);
  assert.equal(remote.prepare('select previous from vc_head').get().previous,saved);
+ db.exec("UPDATE world_state SET meta='reply lost'");
+ first.loseReply = true;
+ assert.match((await first.push()).error, /response lost/);
+ const delivered = remote.prepare('select current from vc_head').get().current;
+ first.loseReply = false;
+ assert.equal((await first.push()).error,undefined);
+ assert.equal(first.head,delivered);
+ assert.ok(!first.writerConflict);
  remote.exec("UPDATE vc_blocks SET bytes='x'");
  const corrupt=client('corrupt');await assert.rejects(()=>corrupt.pull());
  assert.equal(fs.existsSync(path.join(corrupt.dataDir,'voxelcraft.sqlite')),false);
