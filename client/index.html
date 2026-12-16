@@ -394,7 +394,7 @@
         <button class="btn red" id="btnMpDisconnect">DISCONNECT</button>
         <button class="btn green" id="btnStoreOpen">STORE · PREFABS</button>
         <button class="btn green" id="btnMarketOpen">PROPERTY MARKET</button>
-        <button class="btn green" id="btnBusinessOpen">BUSINESSES · INCOME</button>
+        <button class="btn green" id="btnBusinessOpen">Businesses</button>
         <button class="btn green" id="btnRentalOpen">RENTALS</button>
         <button class="btn green" id="btnCompanyOpen">COMPANIES</button>
         <button class="btn green" id="btnAuctionOpen">PREMIUM LAND</button>
@@ -403,7 +403,7 @@
       </div>
       <div class="col">
         <h2>SETTINGS</h2>
-        <div class="opt"><label>Graphics Quality <span id="vQuality">LOW</span></label><select id="sQuality"><option value="low">LOW · 4GB / older PC</option><option value="medium">MEDIUM · balanced</option><option value="high">HIGH · powerful PC</option></select></div>
+        <div class="opt"><label>Graphics Quality <span id="vQuality">LOW</span></label><select id="sQuality"><option value="lite">LITE · integrated graphics</option><option value="low">LOW · 4GB / older PC</option><option value="medium">MEDIUM · balanced</option><option value="high">HIGH · powerful PC</option></select></div>
         <div class="opt"><label>Render Distance <span id="vRD">4</span> chunks</label><input type="range" id="sRD" min="2" max="12" step="1" value="6"></div>
         <div class="opt"><label>Field of View <span id="vFOV">75</span>°</label><input type="range" id="sFOV" min="55" max="110" step="1" value="75"></div>
         <div class="opt"><label>Mouse Sensitivity <span id="vSens">100</span>%</label><input type="range" id="sSens" min="20" max="250" step="5" value="100"></div>
@@ -439,7 +439,7 @@
 
 <div class="overlay" id="inventory">
   <div class="panel">
-    <h1>BLOCK INVENTORY</h1>
+    <h1>Blocks</h1>
     <p class="sub">Click a block to put it in the selected hotbar slot &nbsp;·&nbsp; 50 blocks available</p>
     <div id="invGrid"></div>
     <button class="btn green" id="btnInvClose" style="margin-top:18px">CLOSE (E)</button>
@@ -498,8 +498,8 @@
 
 <div class="overlay" id="storeOverlay">
   <div class="panel">
-    <h1>GAME STORE · PAID PREFABS</h1>
-    <p class="sub">Every Prefab costs Coin. There is no free Starter Prefab.</p>
+    <h1>Prefab store</h1>
+    <p class="sub">Preview a design, check where it fits, then place it on your plot.</p>
     <div id="storeStatus">Connect to the multiplayer server to load the server catalog.</div>
     <div id="storeGrid"></div>
     <button class="btn green" id="btnStoreClose" style="margin-top:14px">CLOSE STORE (ESC)</button>
@@ -524,8 +524,8 @@
 
 <div class="overlay" id="marketOverlay">
   <div class="panel">
-    <h1>PROPERTY MARKET · ESCROW</h1>
-    <p class="sub">Buy or sell complete Properties only. Land, Building, Objects and Business License transfer atomically.</p>
+    <h1>Property market</h1>
+    <p class="sub">A sale includes the land, building, objects and any business license.</p>
     <div id="marketStatus">Connect to the multiplayer server to load active listings.</div>
     <div id="marketGrid"></div>
     <button class="btn green" id="btnMarketRefresh">REFRESH LISTINGS</button>
@@ -535,8 +535,8 @@
 
 <div class="overlay" id="businessOverlay">
   <div class="panel">
-    <h1>BUSINESSES · INCOME</h1>
-    <p class="sub">Build a complete Property → register a Shop → NPC cycles and real visitors pay the owner.</p>
+    <h1>Businesses</h1>
+    <p class="sub">Finish your building, register a business and earn coins from visitors.</p>
     <div id="businessStatus">Connect to the multiplayer server to load businesses.</div>
     <div id="businessSetup" class="phaseCard" style="display:none;text-align:left;margin-bottom:10px">
       <h3>START A BUSINESS</h3>
@@ -555,7 +555,7 @@
 
 <div class="overlay" id="constructionOverlay">
   <div class="panel">
-    <h1>NPC CONSTRUCTION CONTRACTS</h1>
+    <h1>Construction</h1>
     <p class="sub">A Workshop can hire an Architect, Builder, Decorator and Inspector. Preview the plan, sign a Coin contract, track the staged queue, or cancel for a rollback and refund.</p>
     <div id="constructionStatus">Connect to the multiplayer server to load construction plans.</div>
     <div id="constructionGrid"></div>
@@ -566,7 +566,7 @@
 
 <div class="overlay" id="rentalOverlay">
   <div class="panel">
-    <h1>PROPERTY RENTALS</h1>
+    <h1>Rentals</h1>
     <p class="sub">Rent complete Properties with a security deposit and recurring Coin payments. Tenants receive private use access while the lease is active.</p>
     <div id="rentalStatus">Connect to the multiplayer server to load rental offers.</div>
     <div id="rentalGrid"></div>
@@ -577,7 +577,7 @@
 
 <div class="overlay" id="companyOverlay">
   <div class="panel">
-    <h1>GUILD / COMPANY</h1>
+    <h1>Companies</h1>
     <p class="sub">Create a Company, invite Players, join with an invitation, and connect owned Business Licenses to the Company.</p>
     <div id="companyStatus">Connect to the multiplayer server to load Companies.</div>
     <div id="companyGrid"></div>
@@ -589,7 +589,7 @@
 
 <div class="overlay" id="auctionOverlay">
   <div class="panel">
-    <h1>PREMIUM LAND AUCTIONS</h1>
+    <h1>Land auctions</h1>
     <p class="sub">Premium Parcels use bid escrow. Outbid Players are refunded automatically; when the timer ends, the winning bid settles into a new Claim.</p>
     <div id="auctionStatus">Connect to the multiplayer server to load Premium auctions.</div>
     <div id="auctionGrid"></div>
@@ -636,11 +636,16 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 /* =========================================================
    0. BOOT / ERROR HANDLING
    ========================================================= */
+const SERVER_DEPLOYMENT=window.__SERVER_DEPLOYMENT__===true;
 const fatalOverlay = document.getElementById('fatalError');
 const fatalText = document.getElementById('fatalText');
 function showFatalError(err){
   const msg = err && (err.stack || err.message) ? (err.stack || err.message) : String(err || 'Unknown error');
-  if(fatalText) fatalText.textContent = msg.slice(0,1400);
+  if(/WebGL/i.test(msg)){
+    fatalOverlay.querySelector('h1').textContent='Graphics unavailable';
+    fatalOverlay.querySelector('.sub').textContent='VoxelCraft needs WebGL to draw the world.';
+    fatalText.textContent='Turn on hardware acceleration in your browser settings and restart the browser. If this device blocks WebGL, try a different browser or device.';
+  }else if(fatalText) fatalText.textContent = msg.slice(0,1400);
   document.getElementById('loading')?.classList.remove('show');
   fatalOverlay?.classList.add('show');
   console.error(err);
@@ -1150,9 +1155,13 @@ function setBlock(x,y,z,id){
   const lx=x-cx*CS, lz=z-cz*CS, idx=(y<<8)|(lz<<4)|lx;
   if(c.data[idx]===id) return false;
   c.data[idx]=id;
-  c.mapTop=null;
+  // Keep the current scene intact until the worker returns a complete mesh.
+  const column=(lz<<4)|lx;
+  if(!c.mapTop || c.mapTop[column]<=y){
+    if(c.mapTop)c.mapTop[column]=-1;
+    c.decorDirty=true;
+  }
   openDoors.delete(voxelKey(x,y,z)); lanternOff.delete(voxelKey(x,y,z));
-  if(c.decor){decorRoots.delete(c.decor);scene.remove(c.decor);c.decor=null;}
   markMapSnapshotsDirty(x,z);
   let ov=overrides.get(ck(cx,cz)); if(!ov){ ov=new Map(); overrides.set(ck(cx,cz),ov); }
   ov.set(idx,id);
@@ -1288,7 +1297,7 @@ function meshData(ch){
       }
       for(let dz=0;dz<d;dz++) for(let dx=0;dx<w;dx++) waterVisited[(z+dz)*CS+(x+dx)]=1;
 
-      const base=W.p.length/3, wx=ch.cx*CS+x, wz=ch.cz*z;
+      const base=W.p.length/3, wx=ch.cx*CS+x, wz=ch.cz*CS+z;
       const py=y+0.88;
       W.p.push(x,py,z+d,  x+w,py,z+d,  x+w,py,z,  x,py,z);
       W.n.push(0,1,0, 0,1,0, 0,1,0, 0,1,0);
@@ -1347,25 +1356,28 @@ function meshData(ch){
 }
 function buildChunkMesh(ch){installMesh(ch,...meshData(ch))}
 function installMesh(ch,O,A,W){
-  const mk=(S,mat,old)=>{
-    if(old){ old.geometry.dispose(); scene.remove(old); }
+  const floats=a=>a instanceof Float32Array?a:new Float32Array(a);
+  const mk=(S,mat)=>{
     if(S.i.length===0) return null;
     const g=new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(S.p),3));
-    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(S.n),3));
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(S.u),2));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(S.c),3));
+    g.setAttribute('position', new THREE.BufferAttribute(floats(S.p),3));
+    g.setAttribute('normal', new THREE.BufferAttribute(floats(S.n),3));
+    g.setAttribute('uv', new THREE.BufferAttribute(floats(S.u),2));
+    g.setAttribute('color', new THREE.BufferAttribute(floats(S.c),3));
     g.setIndex(Array.isArray(S.i)?S.i:new THREE.BufferAttribute(S.i,1));
     const m=new THREE.Mesh(g,mat);
     m.position.set(ch.cx*CS,0,ch.cz*CS);
     m.castShadow = mat!==matWater;
     m.receiveShadow = true;
-    scene.add(m);
     return m;
   };
-  ch.mesh=mk(O,matOpaque,ch.mesh);
-  ch.alpha=mk(A,matAlpha,ch.alpha);
-  ch.water=mk(W,matWater,ch.water);
+  const next={mesh:mk(O,matOpaque),alpha:mk(A,matAlpha),water:mk(W,matWater)};
+  for(const key of Object.keys(next)){
+    const old=ch[key],fresh=next[key];
+    if(fresh){fresh.visible=ch.inRange!==false;scene.add(fresh)}
+    ch[key]=fresh;
+    if(old){scene.remove(old);old.geometry.dispose()}
+  }
   ch.built=true;
 }
 
@@ -1464,7 +1476,7 @@ function startTerrainWorker(){
      chunks.set(job.key,ch);
    }
    installMesh(ch,...data.parts);
-   if(!ch.decor)buildChunkDecor(ch);
+   if(!ch.decor||ch.decorDirty)buildChunkDecor(ch);
    if(streamLoading&&!queueDirty&&loadQueue.length)pumpChunk();
  };
  }catch(e){failTerrain(e)}
@@ -1487,7 +1499,7 @@ function pumpChunk(){
  if(busyChunk)return;
  if(dirtyMeshes.size){
    const key=dirtyMeshes.values().next().value;dirtyMeshes.delete(key);
-   const c=chunks.get(key);if(c){if(terrainWorker)workChunk(c.cx,c.cz);else{buildChunkMesh(c);if(!c.decor)buildChunkDecor(c)}}return;
+   const c=chunks.get(key);if(c){if(terrainWorker)workChunk(c.cx,c.cz);else{buildChunkMesh(c);if(!c.decor||c.decorDirty)buildChunkDecor(c)}}return;
  }
  if(!terrainWorker)return;
  while(loadQueue.length){
@@ -1500,7 +1512,7 @@ function disposeChunk(ch){
   for(const k of ['mesh','alpha','water']){
     if(ch[k]){ ch[k].geometry.dispose(); scene.remove(ch[k]); ch[k]=null; }
   }
-  if(ch.decor){ decorRoots.delete(ch.decor); scene.remove(ch.decor); ch.decor=null; }
+  releaseDecor(ch);
   chunks.delete(ck(ch.cx,ch.cz));
 }
 
@@ -1509,6 +1521,7 @@ function disposeChunk(ch){
    ========================================================= */
 const settings = { rd:4, fov:75, sens:100, dayLen:10, ao:false, clouds:false, quality:'low', particles:false, decorations:true, mapInterval:700 };
 const QUALITY_PRESETS={
+  lite:{label:'LITE',rd:3,pixelRatio:.75,ao:false,clouds:false,particles:false,mapInterval:950,mapStep:2},
   low:{label:'LOW',rd:4,pixelRatio:1.0,ao:false,clouds:false,particles:false,mapInterval:700,mapStep:2},
   medium:{label:'MEDIUM',rd:6,pixelRatio:1.25,ao:true,clouds:true,particles:true,mapInterval:520,mapStep:1},
   high:{label:'HIGH',rd:8,pixelRatio:1.5,ao:true,clouds:true,particles:true,mapInterval:360,mapStep:1}
@@ -1532,7 +1545,7 @@ scene.fog = new THREE.Fog(0x9ec8f0, 40, 120);
 
 const camera = new THREE.PerspectiveCamera(settings.fov, innerWidth/innerHeight, 0.08, 1600);
 
-const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x4a4436, 0.65); scene.add(hemi);
+const hemi = new THREE.HemisphereLight(0xd5ecff, 0x8c806e, 0.65); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
 sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
@@ -1611,14 +1624,14 @@ function makePlantTexture(kind){
   }else{
     px(7,7,2,9,'#a97851'); px(4,6,8,5,'#c55b55'); px(5,4,6,3,'#e37a63'); px(7,3,2,2,'#ffe3a4');
   }
-  const tex=new THREE.CanvasTexture(c); tex.magFilter=THREE.NearestFilter; tex.minFilter=THREE.NearestFilter; tex.generateMipmaps=false; return tex;
+  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace; tex.magFilter=THREE.NearestFilter; tex.minFilter=THREE.NearestFilter; tex.generateMipmaps=false; return tex;
 }
 const plantGeometry=new THREE.PlaneGeometry(.72,1.0);
 const plantMaterials={
-  grass:new THREE.MeshBasicMaterial({map:makePlantTexture('grass'),transparent:true,alphaTest:.18,side:THREE.DoubleSide}),
-  flower_red:new THREE.MeshBasicMaterial({map:makePlantTexture('flower_red'),transparent:true,alphaTest:.18,side:THREE.DoubleSide}),
-  flower_yellow:new THREE.MeshBasicMaterial({map:makePlantTexture('flower_yellow'),transparent:true,alphaTest:.18,side:THREE.DoubleSide}),
-  mushroom:new THREE.MeshBasicMaterial({map:makePlantTexture('mushroom'),transparent:true,alphaTest:.18,side:THREE.DoubleSide})
+  grass:new THREE.MeshBasicMaterial({map:makePlantTexture('grass'),alphaTest:.45,side:THREE.DoubleSide}),
+  flower_red:new THREE.MeshBasicMaterial({map:makePlantTexture('flower_red'),alphaTest:.45,side:THREE.DoubleSide}),
+  flower_yellow:new THREE.MeshBasicMaterial({map:makePlantTexture('flower_yellow'),alphaTest:.45,side:THREE.DoubleSide}),
+  mushroom:new THREE.MeshBasicMaterial({map:makePlantTexture('mushroom'),alphaTest:.45,side:THREE.DoubleSide})
 };
 const propGeometry={
   rock:new THREE.DodecahedronGeometry(.62,0),
@@ -1680,7 +1693,28 @@ function addProp(parent,type,x,baseY,z,rotation=0,scale=1){
   parent.add(prop); return prop;
 }
 
-const decorRoots=new Set();
+const decorRoots=new Set(),plantAxis=new THREE.Vector3(0,1,0);
+// Static rocks and bushes share geometry and material within the tile.
+// Keep interactive props separate for picking.
+function batchScenery(group){
+  const batches=new Map();
+  for(const prop of group.children.slice()){
+    if(!prop.isGroup||prop.userData.interactive)continue;
+    prop.updateMatrix();
+    for(const part of prop.children){
+      part.updateMatrix();
+      const key=part.geometry.id+'/'+part.material.id;
+      if(!batches.has(key))batches.set(key,{part,matrices:[]});
+      batches.get(key).matrices.push(new THREE.Matrix4().multiplyMatrices(prop.matrix,part.matrix));
+    }
+    group.remove(prop);
+  }
+  for(const {part,matrices} of batches.values()){
+    const mesh=new THREE.InstancedMesh(part.geometry,part.material,matrices.length);
+    matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));
+    group.add(mesh);
+  }
+}
 function topSurfaceForChunk(ch,lx,lz){
   const column=(lz<<4)|lx;
   if(!ch.mapTop){ch.mapTop=new Int16Array(CS*CS);ch.mapTop.fill(-1);}
@@ -1688,21 +1722,30 @@ function topSurfaceForChunk(ch,lx,lz){
   if(y<0){y=-1;for(let yy=H-1;yy>=0;yy--){if(ch.data[(yy<<8)|(lz<<4)|lx]!==AIR){y=yy;break;}}ch.mapTop[column]=y;}
   return y;
 }
+function releaseDecor(ch){
+  if(!ch.decor)return;
+  decorRoots.delete(ch.decor);
+  scene.remove(ch.decor);
+  for(const mesh of ch.decor.children)if(mesh.isInstancedMesh)mesh.dispose();
+  ch.decor=null;
+}
 function buildChunkDecor(ch){
-  if(ch.decor){ decorRoots.delete(ch.decor); scene.remove(ch.decor); ch.decor=null; }
-  if(!settings.decorations) return;
+  ch.decorDirty=false;
+  if(!settings.decorations){releaseDecor(ch);return}
   const byType={grass:[],flower_red:[],flower_yellow:[],mushroom:[]}, props=[];
   for(let lz=0;lz<CS;lz++) for(let lx=0;lx<CS;lx++){
     const y=topSurfaceForChunk(ch,lx,lz); if(y<=SEA+1) continue;
     const surface=ch.data[(y<<8)|(lz<<4)|lx];
-    const wx=ch.cx*CS+lx,wz=ch.cz*CS+lz, biome=sampleColumn(wx,wz).biome, r=h3(wx,y,wz,701);
+    if(surface!==BID.grass&&surface!==BID.snow&&surface!==BID.stone)continue;
+    const wx=ch.cx*CS+lx,wz=ch.cz*CS+lz,r=h3(wx,y,wz,701),pr=h3(wx,0,wz,7301);
+    if(r>=.19&&(props.length>=7||pr>=.055))continue;
+    const biome=sampleColumn(wx,wz).biome;
     if(surface!==BID.grass && surface!==BID.snow && !(biome==='mountains'&&surface===BID.stone)) continue;
     if(biome==='forest' && r<.012) byType.mushroom.push([lx+.5,y+1,lz+.5]);
     else if((biome==='plains'||biome==='forest') && r<.050) byType.flower_red.push([lx+.5,y+1,lz+.5]);
     else if((biome==='plains'||biome==='forest') && r<.092) byType.flower_yellow.push([lx+.5,y+1,lz+.5]);
     else if((biome==='plains'||biome==='forest') && r<.19) byType.grass.push([lx+.5,y+1,lz+.5]);
     if(props.length<7){
-      const pr=h3(wx,0,wz,7301);
       if(biome==='mountains' && pr<.055) props.push({type:'rock',x:lx+.5,y:y+1,z:lz+.5,rotation:h3(wx,1,wz,7302)*6.28,scale:.72+h3(wx,2,wz,7303)*.65});
       else if((biome==='forest'||biome==='plains') && pr<.032) props.push({type:'bush',x:lx+.5,y:y+1,z:lz+.5,rotation:h3(wx,1,wz,7304)*6.28,scale:.78+h3(wx,2,wz,7305)*.38});
     }
@@ -1719,16 +1762,26 @@ function buildChunkDecor(ch){
   const group=new THREE.Group(); group.position.set(ch.cx*CS,0,ch.cz*CS); group.renderOrder=2;
   for(const kind of Object.keys(byType)){
     const list=byType[kind]; if(!list.length) continue;
-    const mesh=new THREE.InstancedMesh(plantGeometry,plantMaterials[kind],list.length*2); mesh.frustumCulled=false;
+    const mesh=new THREE.InstancedMesh(plantGeometry,plantMaterials[kind],list.length*2); mesh.frustumCulled=true;
     const pos=new THREE.Vector3(), q=new THREE.Quaternion(), scale=new THREE.Vector3(1,1,1), matrix=new THREE.Matrix4();
     list.forEach((p,i)=>{
-      pos.set(p[0],p[1]-.5,p[2]); q.setFromAxisAngle(new THREE.Vector3(0,1,0),0); matrix.compose(pos,q,scale); mesh.setMatrixAt(i*2,matrix);
-      q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI/2); matrix.compose(pos,q,scale); mesh.setMatrixAt(i*2+1,matrix);
+      const wx=ch.cx*CS+p[0]-.5,wz=ch.cz*CS+p[2]-.5;
+      const angle=h2(wx,wz,742)*Math.PI, size=(kind==='mushroom'?.41:.65)+h2(wx,wz,743)*.23;
+      scale.setScalar(size);
+      pos.set(p[0]+.4*(h2(wx,wz,744)-.5),p[1]+size*.5-.016,p[2]+.4*(h2(wx,wz,745)-.5));
+      q.setFromAxisAngle(plantAxis,angle);matrix.compose(pos,q,scale);mesh.setMatrixAt(i*2,matrix);
+      q.setFromAxisAngle(plantAxis,angle+Math.PI/2); matrix.compose(pos,q,scale); mesh.setMatrixAt(i*2+1,matrix);
     });
     mesh.instanceMatrix.needsUpdate=true; group.add(mesh);
   }
   for(const prop of props) addProp(group,prop.type,prop.x,prop.y,prop.z,prop.rotation,prop.scale);
-  ch.decor=group; if(group.children.length){ decorRoots.add(group); scene.add(group); }
+  batchScenery(group);
+  group.userData.targets=group.children.filter(obj=>obj.userData.interactive);
+  group.visible=ch.inRange!==false;
+  if(group.children.length)scene.add(group);
+  releaseDecor(ch);
+  ch.decor=group;
+  if(group.userData.targets.length)decorRoots.add(group);
 }
 
 // selection highlight
@@ -2181,6 +2234,7 @@ function moveWithAutoStep(dx, dz) {
         const distStepSq = (p.x - startX) ** 2 + (p.z - startZ) ** 2;
         const distFlatSq = (flatX - startX) ** 2 + (flatZ - startZ) ** 2;
         if (distStepSq > distFlatSq + 1e-4) {
+          if(p.y>startY+.02)player.supportPoint=[startX,startY,startZ];
           beginAutoStepVisual(p.y - startY);
           return; // Step-up succeeded
         }
@@ -2255,6 +2309,8 @@ function updatePlayer(dt) {
       player.vel.y -= (inLava ? 9 : 30) * dt;
       player.vel.y = Math.max(player.vel.y, -55);
       if (input.jump && player.onGround) {
+        player.supportPoint=player.pos.toArray();
+        player.jumpImpulse=true;
         player.vel.y = 9.4;
         player.onGround = false;
       }
@@ -2276,6 +2332,8 @@ function updatePlayer(dt) {
   const loaded=[-.32,.32].every(dx=>[-.32,.32].every(dz=>chunks.has(ck(Math.floor((nx+dx)/16),Math.floor((nz+dz)/16)))));
   if(loaded)
   moveWithAutoStep(player.vel.x * dt, player.vel.z * dt);
+  // A horizontal slide can leave the last support block in this frame.
+  if(player.onGround&&!isAABBColliding(player.pos.x,player.pos.y-.08,player.pos.z))player.onGround=false;
 
   if(player.pos.y < -20){if(multiplayer.connected)multiplayer.socket?.close(4001,'Position resync');else player.pos.copy(findSpawn());player.vel.set(0,0,0)}
   if (player.pos.y > MAX_FLIGHT_HEIGHT) { player.pos.y = MAX_FLIGHT_HEIGHT; player.vel.y = 0; }
@@ -2312,8 +2370,12 @@ function raycastInteractiveProp(maxD=6.5){
   objectRayDirection.set(0,0,-1).applyQuaternion(camera.quaternion).normalize();
   objectRaycaster.set(objectRayOrigin,objectRayDirection);
   let best=null;
+  objectRaycaster.far=maxD;
   for(const root of decorRoots){
-    const hits=objectRaycaster.intersectObject(root,true);
+    const reach=maxD+CS/2+1;
+    if(!root.visible||Math.abs(root.position.x+CS/2-objectRayOrigin.x)>reach||
+       Math.abs(root.position.z+CS/2-objectRayOrigin.z)>reach)continue;
+    const hits=objectRaycaster.intersectObjects(root.userData.targets,true);
     for(const hit of hits){
       if(hit.distance>maxD || (best&&hit.distance>=best.distance)) continue;
       let node=hit.object;
@@ -2465,7 +2527,7 @@ function updateInteractionHint(){
     text=(isMobileDevice?'TAP':'RIGHT CLICK')+' · '+objectActionLabel(objectTarget.type)+' · '+objectTarget.label.toUpperCase();
   } else if(target){
     const key=BLOCKS[target.id]?.key;
-    if(['door','lantern','chest','crate','barrel'].includes(key)){
+    if(['door','lantern','chest','crate','barrel','sign'].includes(key)){
       text=(isMobileDevice?'TAP':'RIGHT CLICK')+' · '+objectActionLabel(key);
     } else if(multiplayer.connected){
       const access=canEditAt(target.x,target.z,'build');
@@ -2474,13 +2536,14 @@ function updateInteractionHint(){
       }
     }
   }
+  if(interactionHintEl.textContent===text&&interactionHintEl.classList.contains('show')===!!text)return;
   interactionHintEl.textContent=text; interactionHintEl.classList.toggle('show',!!text);
 }
 function tryPlace(){
   if(SERVER_DEPLOYMENT&&(!multiplayer.connected||!linkState.ready||gameOverlayOpen()))return;
   if(objectTarget){ interactWithObject(objectTarget); return; }
   if(!target) return;
-  if([BID.chest,BID.crate,BID.barrel].includes(target.id)){
+  if([BID.chest,BID.crate,BID.barrel,BID.sign].includes(target.id)){
     interactWithObject({type:BLOCKS[target.id].key,x:target.x,y:target.y,z:target.z}); return;
   }
   if(target.id===BID.door){
@@ -2512,11 +2575,12 @@ function tryPlace(){
       return;
     }
     const placedId=hotbar[slot];
+    if(pendingOptimisticEdits.has(voxelKey(nx,ny,nz)))return;
+    if(!multiplayer.send({type:'blockPlace',x:nx,y:ny,z:nz,id:placedId,oldId:cur}))return;
     recordOptimisticEdit(nx,ny,nz,cur,placedId);
     setBlock(nx,ny,nz,placedId);
     Snd.place(placedId);
     swing=1;
-    multiplayer.send({type:'blockPlace',x:nx,y:ny,z:nz,id:placedId,oldId:cur});
     return;
   }
   const placedId=hotbar[slot];
@@ -2536,12 +2600,13 @@ function tryBreak(){
       if(mineBar) mineBar.style.display='none';
       return;
     }
+    if(pendingOptimisticEdits.has(voxelKey(target.x,target.y,target.z)))return;
+    if(!multiplayer.send({type:'blockBreak',x:target.x,y:target.y,z:target.z,oldId:prevId}))return;
     recordOptimisticEdit(target.x,target.y,target.z,prevId,AIR);
     spawnParticles(target.x,target.y,target.z,prevId);
     setBlock(target.x,target.y,target.z,AIR);
     Snd.break_(prevId);
     swing=1; mineTarget=null; mineProgress=0; creativeCD=0.16;
-    multiplayer.send({type:'blockBreak',x:target.x,y:target.y,z:target.z,oldId:prevId});
     return;
   }
   spawnParticles(target.x,target.y,target.z,target.id);
@@ -2554,7 +2619,7 @@ function tryBreak(){
    11. UI
    ========================================================= */
 const $=(s)=>document.querySelector(s);
-const SERVER_DEPLOYMENT=window.__SERVER_DEPLOYMENT__===true;
+
 const SERVER_SESSION_STORAGE_KEY='voxelcraft.serverSession';
 const hudDebug=$('#debug'), modeTag=$('#modeTag'), biomeTag=$('#biomeTag'), ownershipTag=$('#ownershipTag');
 const mineBar=$('#mineBar'), mineFill=$('#mineBar i'), toastEl=$('#toast'), itemNameEl=$('#itemName'), interactionHintEl=$('#interactionHint');
@@ -2722,7 +2787,7 @@ function drawPrefabReview(prefab,rotation=0){
 function reviewPrefabInStore(prefab,rotation=0){
   if(!prefab)return; prefabReviewState={prefab,rotation:((Number(rotation)||0)%360+360)%360}; prefabReviewOverlay.classList.add('show'); prefabReviewOverlay.setAttribute('aria-hidden','false');
   const f=prefabReviewState.rotation===90||prefabReviewState.rotation===270?{w:prefab.footprint.d,d:prefab.footprint.w,h:prefab.footprint.h}:prefab.footprint;
-  prefabReviewTitle.textContent=`PREFAB REVIEW · ${prefab.name.toUpperCase()}`; prefabReviewMeta.textContent=`${prefab.category} · footprint ${f.w}×${f.d} · height ${f.h} · PRICE ${Number(prefab.price).toLocaleString()} Coin · PAID`; prefabReviewDescription.textContent=prefab.description; prefabReviewStatus.textContent=myClaim?'Use PREVIEW IN WORLD to see the server-checked placement near your Player.':'Review is available now; create or buy a Claim to preview placement in the World.'; if(btnPrefabReviewWorld)btnPrefabReviewWorld.disabled=!myClaim; drawPrefabReview(prefab,prefabReviewState.rotation); document.exitPointerLock?.();
+  prefabReviewTitle.textContent=`PREFAB REVIEW · ${prefab.name.toUpperCase()}`; prefabReviewMeta.textContent=`${prefab.category} · footprint ${f.w}×${f.d} · height ${f.h} · PRICE ${Number(prefab.price).toLocaleString()} Coin`; prefabReviewDescription.textContent=prefab.description; prefabReviewStatus.textContent=myClaim?'Use PREVIEW IN WORLD to see the server-checked placement near your Player.':'Review is available now; create or buy a Claim to preview placement in the World.'; if(btnPrefabReviewWorld)btnPrefabReviewWorld.disabled=!myClaim; drawPrefabReview(prefab,prefabReviewState.rotation); document.exitPointerLock?.();
 }
 function renderStoreCatalog(){
   if(!storeGrid||!storeStatus) return;
@@ -2732,13 +2797,13 @@ function renderStoreCatalog(){
   if(prefabPreview?.checking) storeStatus.textContent=`Checking ${prefabPreview.prefabId||'Prefab'}…`;
   else if(prefabPreview?.ok) storeStatus.textContent=`Placement preview valid · ${Number(prefabPreview.price||0).toLocaleString()} Coin · Wallet balance ${Number(walletState?.balance||0).toLocaleString()} Coin`;
   else if(prefabPreview?.message) storeStatus.textContent=prefabPreview.message;
-  else storeStatus.textContent=`${prefabCatalog.length} paid Prefabs · all prices are in Coin · wallet ${Number(walletState?.balance||0).toLocaleString()} Coin · no free Starter Prefab`;
+  else storeStatus.textContent=`${prefabCatalog.length} paid Prefabs · all prices are in Coin · wallet ${Number(walletState?.balance||0).toLocaleString()} Coin`;
   for(const prefab of prefabCatalog){
     const card=document.createElement('div'); card.className='prefabCard';
     const title=document.createElement('h3'); title.textContent=prefab.name; card.appendChild(title);
     const meta=document.createElement('div'); meta.className='prefabMeta'; meta.textContent=`${prefab.category} · ${prefab.footprint.w}×${prefab.footprint.d} footprint · ${prefab.footprint.h} high`; card.appendChild(meta);
     const desc=document.createElement('div'); desc.className='prefabDesc'; desc.textContent=prefab.description; card.appendChild(desc);
-    const price=document.createElement('div'); price.className='prefabPrice'; price.textContent=`${Number(prefab.price).toLocaleString()} Coin · PAID`; card.appendChild(price);
+    const price=document.createElement('div'); price.className='prefabPrice'; price.textContent=`${Number(prefab.price).toLocaleString()} Coin`; card.appendChild(price);
     if(prefabPreview?.prefabId===prefab.id&&prefabPreview.ok){ const placement=document.createElement('div'); placement.className='prefabMeta'; placement.textContent=`VISIBLE PREVIEW · origin ${prefabPreview.x},${prefabPreview.z} · base Y ${prefabPreview.y} · ${prefabPreview.footprint.w}×${prefabPreview.footprint.d}×${prefabPreview.footprint.h}`; card.appendChild(placement); }
     const review=document.createElement('button'); review.textContent='REVIEW DESIGN'; review.addEventListener('click',()=>reviewPrefabInStore(prefab,0)); card.appendChild(review);
     const button=document.createElement('button'); button.textContent='PREVIEW IN WORLD'; button.disabled=!myClaim; button.title=myClaim?'Show the full structural ghost near your Player before buying.':'Create or buy a Claim first.'; button.addEventListener('click',()=>previewPrefabFromStore(prefab.id,0)); card.appendChild(button);
@@ -2781,6 +2846,7 @@ function businessTypeName(type){ return String(type||'business').toUpperCase(); 
 function requestBusinesses(){
   if(!multiplayer.connected){ businessStatus.textContent='Connect to the multiplayer server first.'; return; }
   businessStatus.textContent='Loading registered Businesses…'; multiplayer.send({type:'businesses'});
+  if(myClaim)multiplayer.send({type:'propertyAnalyze',claimId:myClaim.id});
 }
 function businessAction(claimId){
   if(!multiplayer.connected) return toast('Connect to the multiplayer server first');
@@ -2840,10 +2906,16 @@ function renderBusinesses(){
   if(!businessGrid||!businessStatus) return;
   businessGrid.innerHTML='';
   if(!multiplayer.connected){ businessStatus.textContent='Connect to the multiplayer server to load Businesses.'; if(businessSetup)businessSetup.style.display='none'; return; }
-  if(businessSetup){ const canSetup=!!myClaim&&!myClaim.businessLicense&&!myClaim.marketLocked; businessSetup.style.display=canSetup?'block':'none'; }
+  const st=propertyReport?.claim?.id===myClaim?.id?propertyReport?.structure:null;
+  const ready=st?.floors?.count&&st.roof?.present&&st.rooms?.count&&st.entrance?.present;
+  const canSetup=myClaim&&!myClaim.businessLicense&&!myClaim.marketLocked;
+  if(businessSetup)businessSetup.style.display=canSetup&&ready?'block':'none';
   businessStatus.textContent=`${businesses.length} business(es) · NPC cycles + real visitors · wallet ${formatCoin(walletState?.balance||0)}`;
   if(!businesses.length&&!myClaim){ businessGrid.appendChild(phaseCard('NO CLAIM YET','Choose a free or paid Claim on the map first. Then build manually with Creative blocks.','STEP 1 · CLAIM')); }
-  if(!businesses.length&&myClaim){ businessGrid.appendChild(phaseCard('BUILD FIRST','Finish a floor, roof, enclosed room and entrance. Analyze the Property from the Claim map when ready.','STEP 2 · COMPLETE PROPERTY')); }
+  if(canSetup&&!ready){
+    const missing=[!st?.floors?.count&&'a level floor',!st?.rooms?.count&&'an enclosed room',!st?.roof?.present&&'a roof',!st?.entrance?.present&&'a door'].filter(Boolean);
+    businessGrid.appendChild(phaseCard('Finish your building',st?'Still needed — '+missing.join(', '):'Checking your plot…','Open the map for a full property report.'));
+  }
   for(const business of businesses){
     const coverage=Array.isArray(business.coverage)?business.coverage:[],coverageText=coverage.length?coverage.map(item=>`CLAIM @ ${item.x},${item.z}${item.primary?' · MAIN':''}`).join(' · '):'MAIN CLAIM';
     const card=phaseCard(`${business.name||businessTypeName(business.type)} · ${businessTypeName(business.type)}`,`OWNER ${business.ownerName||'Player'} · MAIN ${business.location?.x||0},${business.location?.z||0} · ${business.traffic||'Unknown'} traffic · ${String(business.status||'open').toUpperCase()}`,`NPC ${Number(business.cycle?.npcCustomers)||0}/cycle · EST. +${formatCoin(business.cycle?.estimatedNpcIncome||0)} · PLAYER VISITS ${Number(business.cycle?.playerVisits)||0} · FEE ${formatCoin(business.playerFee||0)}`); card.className='businessCard';
@@ -3029,7 +3101,10 @@ function openInventory(){ invOverlay.classList.add('show'); document.exitPointer
 function closeInventory(){ invOverlay.classList.remove('show'); if(!gameOverlayOpen()) lock(); }
 $('#btnInvClose').addEventListener('click',closeInventory);
 
-function lock(){ renderer.domElement.requestPointerLock?.(); }
+function lock(){
+  if(matchMedia('(pointer: coarse)').matches||document.pointerLockElement===renderer.domElement)return;
+  try{renderer.domElement.requestPointerLock?.()?.catch(()=>{})}catch{}
+}
 function showMenu(){ menuOverlay.classList.add('show'); document.exitPointerLock?.(); }
 function hideMenu(){ menuOverlay.classList.remove('show'); lock(); }
 $('#btnResume').addEventListener('click',()=>{ if(SERVER_DEPLOYMENT&&!multiplayer.connected){ toast(multiplayer.joining?'Connecting to the multiplayer server…':'Login is required before resuming'); return; } hideMenu(); });
@@ -3079,12 +3154,13 @@ $('#btnFull').addEventListener('click',()=>{ if(!document.fullscreenElement) doc
 $('#seedInput').value = String(SEED);
 
 function updateFog(){
-  const d=settings.rd*CS;
+  const d=Math.min(settings.rd,adaptiveRadius)*CS;
   scene.fog.near=d*0.52; scene.fog.far=d*0.98;
 }
 function applyGraphicsQuality(name,announce=true){
   if(announce)adaptiveRadius=12;
   const key=QUALITY_PRESETS[name]?name:'low', q=QUALITY_PRESETS[key];
+  if(announce&&SERVER_DEPLOYMENT)try{localStorage.setItem('vcGraphics',key)}catch{}
   settings.quality=key; settings.rd=q.rd; settings.ao=q.ao; settings.clouds=q.clouds; settings.particles=q.particles; settings.decorations=true; settings.mapInterval=q.mapInterval;
   renderer.setPixelRatio(Math.min(devicePixelRatio,q.pixelRatio));
   clouds.visible=settings.clouds; updateFog(); queueDirty=true; markMapSnapshotsDirty();
@@ -3256,7 +3332,7 @@ const remotePlayers=new Map();
 function applyMultiplayerSpawn(spawn){
   if(!spawn||!Number.isFinite(Number(spawn.x))||!Number.isFinite(Number(spawn.z))) return false;
   const x=Number(spawn.x),z=Number(spawn.z),y=Number.isFinite(Number(spawn.y))?Number(spawn.y):SEA+8;
-  spawnPoint.set(x,y,z); player.pos.set(x,y,z); player.vel.set(0,0,0); player.onGround=false; player.stepVisualOffset=0; player.autoStepUntil=0; return true;
+  spawnPoint.set(x,y,z);player.supportPoint=undefined;player.jumpImpulse=false;player.pos.set(x,y,z); player.vel.set(0,0,0); player.onGround=false; player.stepVisualOffset=0; player.autoStepUntil=0; return true;
 }
 let myClaim=null, knownClaims=[], knownPlayers=[], npcProperties=[], claimSelectionMode=false, claimPreview=null, permissionPanelOpen=false, landInspectMode=false, landQuote=null, propertyReport=null, marketListings=[], marketCommissionRate=.05, prefabCatalog=[], prefabPreview=null, prefabGhost=null, businessTerritorySelection=null;
 function applyClaimSnapshot(claim,claims){
@@ -3281,6 +3357,8 @@ function canEditAt(x,z,permission='build'){
   if(!multiplayer.connected) return {ok:true};
   const claim=worldClaimAt(x,z);
   if(!claim){
+    // The server validates generated public cabin locations and block IDs.
+    if(permission==='use'&&[7,4].includes(x-Math.floor(x/CS)*CS)&&z-Math.floor(z/CS)*CS===3)return {ok:true,claim:null};
     return {ok:false,reason:'claim_required',message:'You must claim this 16×16 parcel before building'};
   }
   if(claim.marketLocked){
@@ -3310,6 +3388,7 @@ function ownershipColors(claim){
   return own?{fill:0xffd84d,edge:0xffe45c,beacon:0xfff5a623}: {fill:0x8d7bd1,edge:0x9d8ee2,beacon:0xc8b8ff};
 }
 function clearClaimWorldVisuals(){
+  for(const part of claimWorldVisuals.children){part.geometry.dispose();part.material.dispose()}
   claimWorldVisuals.clear();
   claimWorldVisualKey='';
 }
@@ -3340,6 +3419,8 @@ function updateOwnershipTag(){
 }
 function updateClaimWorldVisuals(){
   if(!multiplayer.connected){if(claimWorldVisuals.children.length)clearClaimWorldVisuals();if(ownershipTag)ownershipTag.style.display='none';return;}
+  if(updateClaimWorldVisuals.next>performance.now())return;
+  updateClaimWorldVisuals.next=performance.now()+140;
   const cellX=Math.floor(player.pos.x/16),cellZ=Math.floor(player.pos.z/16),claimKey=knownClaims.map(c=>`${c.id||''}:${c.x}:${c.z}:${c.ownerId||''}`).join('|'),key=`${cellX},${cellZ}|${multiplayer.id||''}|${claimKey}`;
   if(key!==claimWorldVisualKey){clearClaimWorldVisuals();for(const claim of knownClaims){if(Math.hypot((claim.x+8)-player.pos.x,(claim.z+8)-player.pos.z)>180)continue;addClaimWorldTile(claim);}addUnownedWorldGrid();claimWorldVisualKey=key;}
   updateOwnershipTag();
@@ -3406,33 +3487,40 @@ function scheduleReconnect(m){
 }
 function playerTick(m,dt,paused,now=performance.now()){
  const n=linkState;
- if(!m.connected||!n.ready){m.sendTimer=0;return}
+ if(!m.connected||!n.ready){m.moveTime=m.sendTimer=0;return}
  if(now-n.lastPing>2200){n.lastPing=now;m.send({type:'ping',sentAt:now})}
  if(now-n.lastRx>14000&&!document.hidden){m.socket.close(4000,'Network timeout');return}
  if(paused){m.sendTimer=0;n.lastTx=now;return}
+ // Account for simulated time, including frames before the very first
+ // packet and after reconciliation, independently of the network cadence.
+ m.moveTime=Math.min(.5,(m.moveTime||0)+dt);
  const rate=n.quality==='weak'?10:n.quality==='fair'?15:20;
  m.sendTimer=Math.min(m.sendTimer+dt,2/rate);
- if(m.sendTimer+1e-7<1/rate)return;
+ // End an update at a supported step before another jump can replace
+ // its landing coordinate. Charge only the time actually simulated.
+ if(m.sendTimer+1e-7<1/rate&&!(player.supportPoint&&!player.jumpImpulse&&player.onGround))return;
  m.sendTimer=Math.max(0,m.sendTimer-1/rate);
  if(m.socket.bufferedAmount>16384){m.sendTimer=0;return}
  const p=player.pos;
  const seq=++n.seq;
- const state={type:'playerState',seq,epoch:n.epoch,elapsedMs:Math.round(n.lastTx?now-n.lastTx:1000/rate),weak:n.quality==='weak',range:Math.min(settings.rd,adaptiveRadius)+2,x:p.x,y:p.y,z:p.z,yaw:player.yaw,pitch:player.pitch,mode:player.mode,onGround:player.onGround,inWater:player.inWater,sprint:player.sprint,fly:player.fly,jump:input.jump,autoStep:now<player.autoStepUntil,selectedBlock:hotbar[slot]};
+ const state={type:'playerState',seq,epoch:n.epoch,elapsedMs:Math.round(1000*m.moveTime),weak:n.quality==='weak',range:Math.min(settings.rd,adaptiveRadius)+2,x:p.x,y:p.y,z:p.z,yaw:player.yaw,pitch:player.pitch,mode:player.mode,onGround:player.onGround,inWater:player.inWater,sprint:player.sprint,fly:player.fly,jump:!!player.jumpImpulse,support:player.supportPoint,autoStep:now<player.autoStepUntil,selectedBlock:hotbar[slot]};
  if(m.send(state)){
-   n.lastTx=now;n.history.set(seq,p.clone());if(n.history.size>80)n.history.delete(n.history.keys().next().value);
+   player.supportPoint=undefined;player.jumpImpulse=false;
+   m.moveTime=0;n.lastTx=now;n.history.set(seq,p.clone());if(n.history.size>80)n.history.delete(n.history.keys().next().value);
  }
 }
 function reconcile(msg){
  const n=linkState;
  if(![msg.x,msg.y,msg.z].every(Number.isFinite)||msg.seq&&msg.seq<=n.ack)return;
  if(msg.epoch!=null&&msg.epoch<n.epoch)return;
- const p=player.pos,old=p.clone(),at=n.history.get(msg.seq);
+ const p=player.pos,old=p.clone();
  const authoritative=new THREE.Vector3(msg.x,msg.y,msg.z);
  n.corrections++;n.epoch=msg.epoch??n.epoch;n.ack=msg.seq||n.ack;
- // Replay the horizontal part of unconfirmed inputs through the local collision resolver.
- const remainder=at?old.clone().sub(at):new THREE.Vector3();
+ // Previous-epoch inputs have already spent their movement budget.
+ // Ease the camera, then continue simulating held keys from this position.
  p.copy(authoritative);
- if(remainder.length()<.65&&at&&at.distanceTo(p)<.45)moveWithAutoStep(remainder.x,remainder.z);
+ player.supportPoint=undefined;player.jumpImpulse=false;
+ multiplayer.moveTime=multiplayer.sendTimer=0;
  if(Math.abs(old.y-p.y)>.08)player.vel.y=0;
  if(old.distanceTo(p)<3.5)n.offset.add(old.sub(p)).clampLength(0,3.5);else n.offset.set(0,0,0);
  player.autoStepUntil=0;n.history.clear();n.lastTx=0;
@@ -3451,9 +3539,21 @@ function linkReceipt(m){
      let changed=false;
      for(const idx of map.keys()){
        const name=voxelKey(cx*16+(idx&15),idx>>8,cz*16+((idx>>4)&15));
-       if(!(name in m.edits)&&!pendingOptimisticEdits.has(name)){map.delete(idx);changed=true}
+       if(!(name in m.edits)&&!pendingOptimisticEdits.has(name)){
+         map.delete(idx);changed=true;
+         openDoors.delete(name);lanternOff.delete(name);
+         markEdit(cx*CS+(idx&15),cz*CS+((idx>>4)&15));
+       }
      }
-     if(changed&&chunks.has(key)){disposeChunk(chunks.get(key));queueDirty=true;markMapSnapshotsDirty()}
+     if(changed){
+       const ch=chunks.get(key);
+       if(ch){
+         ch.data=generateChunkData(cx,cz);
+         ch.mapTop=null;ch.decorDirty=true;
+         if(!ch.built)queueDirty=true;
+       }
+       markMapSnapshotsDirty();
+     }
    }
    for(const [k,id] of Object.entries(m.edits)){
      const [x,y,z]=k.split(',').map(Number);
@@ -3480,7 +3580,7 @@ const multiplayer={
     this.disconnect(false);
     serverMapFailed=false; serverMapKey={mini:'',full:''}; serverSnapshotKey={mini:'',full:''};
     this.url=url; this.name=(name||'Player').trim().slice(0,24)||'Player'; this.username=(username||'').trim().toLowerCase(); this.password=String(password||''); this.sessionToken=String(sessionToken||'');
-    setMpStatus('CONNECTING · '+url);
+    setMpStatus('Connecting…');
     try{ this.socket=new WebSocket(url); }catch(e){ setMpStatus('ERROR · invalid server link',true); return; }
     const socket=this.socket;linkState.lastRx=performance.now();
     linkState.handshake=setTimeout(()=>{if(this.socket===socket&&!linkState.ready)socket.close(4000,'Login timeout')},20000);
@@ -3497,7 +3597,7 @@ const multiplayer={
     });
     this.socket.addEventListener('close',e=>{
       if(socket!==this.socket)return;clearLink();
-      this.connected=false; this.joining=false; this.id=null; this.sendTimer=0;
+      this.connected=false; this.joining=false; this.id=null; this.moveTime=this.sendTimer=0;
       clearRemotePlayers(); clearAmbientEntities(); resetPlayerHealth();
       applyClaimSnapshot(null,[]); knownPlayers=[]; npcProperties=[]; claimSelectionMode=false; claimPreview=null; permissionPanelOpen=false; landInspectMode=false; landQuote=null; propertyReport=null; businessTerritorySelection=null; marketListings=[]; marketCommissionRate=.05; businesses=[]; rentals={offers:[],contracts:[]}; companies=[]; landAuctions=[]; walletState={balance:0,initialBalance:0,totalEarned:0,totalSpent:0,transactionCount:0,ledger:[]}; updateWalletHud(); prefabCatalog=[]; prefabPreview=null; constructionCatalog=[]; constructionJobs=[]; constructionPreview=null; clearPrefabGhost?.(); renderStoreCatalog?.(); renderConstructionDashboard?.(); updateClaimControls?.();
       setMpStatus('OFFLINE · '+(e.reason||'connection closed'),true);
@@ -3509,7 +3609,7 @@ const multiplayer={
   disconnect(show=true){
     clearLink();if(show){linkState.retries=0;updateLink();if(SERVER_DEPLOYMENT)showMenu()}
     if(this.socket){ try{ this.socket.close(1000,'client disconnected'); }catch(e){} }
-    this.socket=null; this.connected=false; this.joining=false; this.id=null; this.sendTimer=0;
+    this.socket=null; this.connected=false; this.joining=false; this.id=null; this.moveTime=this.sendTimer=0;
     clearRemotePlayers(); clearAmbientEntities(); resetPlayerHealth();
     applyClaimSnapshot(null,[]); knownPlayers=[]; claimSelectionMode=false; claimPreview=null; permissionPanelOpen=false; landInspectMode=false; landQuote=null; propertyReport=null; businessTerritorySelection=null; marketListings=[]; marketCommissionRate=.05; businesses=[]; rentals={offers:[],contracts:[]}; companies=[]; landAuctions=[]; walletState={balance:0,initialBalance:0,totalEarned:0,totalSpent:0,transactionCount:0,ledger:[]}; updateWalletHud(); prefabCatalog=[]; prefabPreview=null; constructionCatalog=[]; constructionJobs=[]; constructionPreview=null; clearPrefabGhost?.(); renderStoreCatalog?.(); renderConstructionDashboard?.(); updateClaimControls?.();
     if(show){ setMpStatus('OFFLINE · Singleplayer'); addMpChat('Multiplayer disconnected'); }
@@ -3536,7 +3636,7 @@ const multiplayer={
       linkState.ready=true;linkState.retries=0;linkState.lastRx=performance.now();linkState.lastPing=0;
       enterMultiplayerWorld(state);updateLink();if(resumed&&myClaim)toast('Connection restored. Press Resume.'); renderRentals?.(); renderCompanies?.(); renderAuctions?.(); return; }
     if(m.type==='storeCatalog'){ prefabCatalog=Array.isArray(m.prefabs)?m.prefabs:[]; renderStoreCatalog?.(); return; }
-    if(m.type==='propertyReport'){ propertyReport=m.ok?m.report:{ok:false,reason:m.reason||'unavailable',message:m.message||'Property report unavailable'}; renderPropertyReport?.(); return; }
+    if(m.type==='propertyReport'){ propertyReport=m.ok?m.report:{ok:false,reason:m.reason||'unavailable',message:m.message||'Property report unavailable'}; renderPropertyReport?.(); if(businessOverlay.classList.contains('show'))renderBusinesses(); return; }
     if(m.type==='walletUpdate'){ const prevBal=walletState?.balance||0; walletState=m.wallet||{balance:0}; if(walletState.balance!==prevBal&&started)Snd.coin(); updateWalletHud(); renderStoreCatalog?.(); renderMarketListings?.(); return; }
     if(m.type==='marketListings'){ marketListings=Array.isArray(m.listings)?m.listings:[]; marketCommissionRate=Number.isFinite(Number(m.commissionRate))?Number(m.commissionRate):.05; renderMarketListings?.(); return; }
     if(m.type==='businesses'){ businesses=Array.isArray(m.businesses)?m.businesses:[]; renderBusinesses?.(); updateClaimControls?.(); return; }
@@ -3597,7 +3697,13 @@ const multiplayer={
     if(m.type==='claimPermissionResult'){ applyClaimSnapshot(m.claim,m.claims); toast('Claim permissions updated'); return; }
     if(m.type==='claimPermissionChanged'){ toast((m.build||m.use)?'You received Claim permission':'Claim permission removed'); return; }
     if(m.type==='claimPreview'){ if(!claimSelectionMode)return;claimPreview=m.ok&&m.claim?{...m.claim,land:m.land||null,acquisition:m.acquisition||null,ok:true,price:Number(m.price||0),message:m.message||''}:{ok:false,reason:m.reason||'unavailable',message:m.message||'Claim location unavailable',acquisition:m.acquisition||null}; landQuote=m.ok&&m.quote?m.quote:null; updateClaimControls(); redrawFullMap(); return; }
-    if(m.type==='claimGranted'){ this.freeClaimAvailable=false; landQuote=null; if(m.wallet){walletState=m.wallet;updateWalletHud();} applyClaimSnapshot(m.claim,m.claims); renderMarketListings?.(); const label=m.purchaseType==='npc_property'?'NPC Property purchased':m.purchaseType==='player_offer'?'Player Claim purchased':Number(m.price||0)>0?'Claim purchased':'Free first Claim registered'; addMpChat(label+' for '+Number(m.price||0).toLocaleString()+' Coin at '+m.claim.x+', '+m.claim.z); toast(label); return; }
+    if(m.type==='claimGranted'){
+        if(!myClaim&&m.claim&&mapOverlay.classList.contains('show')){
+          // Face the first plot on leaving the map. Keep the spawn position.
+          player.yaw=Math.atan2(player.pos.x-m.claim.x-8,player.pos.z-m.claim.z-8);
+          player.pitch=-.18;
+        }
+        this.freeClaimAvailable=false; landQuote=null; if(m.wallet){walletState=m.wallet;updateWalletHud();} applyClaimSnapshot(m.claim,m.claims); renderMarketListings?.(); const label=m.purchaseType==='npc_property'?'NPC Property purchased':m.purchaseType==='player_offer'?'Player Claim purchased':Number(m.price||0)>0?'Claim purchased':'Free first Claim registered'; addMpChat(label+' for '+Number(m.price||0).toLocaleString()+' Coin at '+m.claim.x+', '+m.claim.z); toast(label); return; }
     if(m.type==='claimRejected'){ if(m.wallet){walletState=m.wallet;updateWalletHud();}else if(Number.isFinite(Number(m.balance))){walletState={...walletState,balance:Number(m.balance)};updateWalletHud();} claimPreview={ok:false,reason:m.reason||'unavailable',message:m.message||'Claim rejected',acquisition:m.acquisition||null}; updateClaimControls(); redrawFullMap(); addMpChat(m.message||'Claim rejected'); toast(m.message||'Claim rejected'); return; }
     if(m.type==='claimPermissionRejected'){ addMpChat(m.message||'Claim permission update rejected'); toast(m.message||'Permission update rejected'); return; }
     if(m.type==='damage'){ applyPlayerDamage(Number(m.amount)||0,m.health,'ghost'); return; }
@@ -3655,7 +3761,7 @@ const multiplayer={
         const k=`${m.x},${m.y},${m.z}`;
         pendingOptimisticEdits.delete(k);
         const targetId=clamp(Number(m.id)||0,0,BLOCKS.length-1);
-        if(getBlock(m.x,m.y,m.z)!==targetId) applyNetworkBlock(m.x,m.y,m.z,targetId);
+        applyNetworkBlock(m.x,m.y,m.z,targetId);
       }
       return;
     }
@@ -4093,8 +4199,8 @@ function enterMultiplayerWorld(w){
 }
 $('#btnMpConnect').addEventListener('click',()=>{
   const url=normaliseServerUrl($('#mpServer').value), username=$('#mpUsername').value.trim().toLowerCase(), password=$('#mpPassword').value, name=$('#mpName').value.trim()||username||'Player';
-  if(!/^[a-z0-9_]{3,24}$/.test(username)) return toast('Username: 3–24 letters, numbers or underscores');
-  if(password.length<6) return toast('Password must contain at least 6 characters');
+  if(!/^[a-z0-9_]{3,24}$/.test(username)) return setMpStatus('Use 3–24 letters, numbers or underscores.',true);
+  if(password.length<6) return setMpStatus('Use at least 6 characters for your password.',true);
   // Preserve the current singleplayer world before switching to a server world.
   if(!SERVER_DEPLOYMENT) saveWorld(true);
   $('#mpServer').value=url; localStorage.setItem('voxelcraftMpName',name); localStorage.setItem('voxelcraftMpUsername',username); multiplayer.connect(url,name,username,password);
@@ -4661,6 +4767,10 @@ function renderPropertyReport(){
 function updateClaimControls(){
   if(!claimControls) return;
   const online=multiplayer.connected;
+  const starter=online&&!myClaim&&claimSelectionMode&&!businessTerritorySelection;
+  mapOverlay.classList.toggle('firstPlot',!!starter);
+  mapOverlay.querySelector('h1').textContent=starter?'Choose your first plot':'World map';
+  $('#btnMapClose').textContent=starter?'Explore first':myClaim?'Return to world':'Explore world';
   $('#suggestLand').style.display=online&&claimSelectionMode&&!myClaim?'inline-block':'none';
   claimControls.classList.toggle('show',online);
   businessAssignPanel.style.display='none';
@@ -4681,11 +4791,11 @@ function updateClaimControls(){
   }
   // This branch must precede `myClaim`: owners can buy additional Claims too.
   if(claimSelectionMode){
-    claimStatus.textContent=claimPreview?.message || (claimPreview?.ok===false?'Location unavailable':'Choose a 16×16 parcel or use Find nearby land');
+    claimStatus.textContent=claimPreview?.message || (claimPreview?.ok===false?'Location unavailable':'Choose a 16×16 plot to build on. You can also explore first.');
     btnClaimConfirm.textContent=claimPreview?.price>0?`BUY CLAIM · ${Number(claimPreview.price).toLocaleString()} COIN`:'CONFIRM FREE CLAIM';
     btnClaimSelect.style.display='none'; btnClaimConfirm.style.display=claimPreview?.ok?'inline-block':'none'; btnClaimCancel.style.display='inline-block'; btnClaimPermissions.style.display='none'; btnLandInspect.style.display='none'; btnPropertyAnalyze.style.display='none'; btnPropertyList.style.display='none'; btnPropertyUnlist.style.display='none'; btnClaimOffer.style.display='none'; btnPropertySell.style.display='none'; btnBusinessRegister.style.display='none'; updateLandQuoteCard();
     updateClaimPermissionPanel();
-    if(mapHelp) mapHelp.textContent='Select land or find a nearby plot · check price before confirming';
+    if(mapHelp) mapHelp.textContent='Select a plot on the map or let us find one nearby.';
     return;
   }
   if(myClaim){
@@ -4823,9 +4933,12 @@ addEventListener('keydown',e=>{
     else if(companyOverlay.classList.contains('show')){ closeCompanies(); e.preventDefault(); }
     else if(auctionOverlay.classList.contains('show')){ closeAuctions(); e.preventDefault(); }
     else if(mapOverlay.classList.contains('show')){ toggleWorldMap(false); e.preventDefault(); }
+    else if(invOverlay.classList.contains('show')){closeInventory();e.preventDefault()}
+    else if(menuOverlay.classList.contains('show')&&multiplayer.connected&&linkState.ready)hideMenu();
+    else if(!gameOverlayOpen())showMenu();
     return;
   }
-  if(e.code==='KeyE'){ e.preventDefault(); objectOverlay.classList.contains('show')?closeObjectPanel() : (invOverlay.classList.contains('show')? closeInventory() : (menuOverlay.classList.contains('show')?null:openInventory())); }
+  if(e.code==='KeyE'&&(!gameOverlayOpen()||objectOverlay.classList.contains('show')||invOverlay.classList.contains('show'))){ e.preventDefault(); objectOverlay.classList.contains('show')?closeObjectPanel() : (invOverlay.classList.contains('show')? closeInventory() : (menuOverlay.classList.contains('show')?null:openInventory())); }
   if(e.code==='KeyR'&&mapOverlay.classList.contains('show')){ resetFullMapView(); redrawFullMap(); e.preventDefault(); return; }
   if(menuOverlay.classList.contains('show')||invOverlay.classList.contains('show')||objectOverlay.classList.contains('show')||storeOverlay.classList.contains('show')||marketOverlay.classList.contains('show')||businessOverlay.classList.contains('show')||constructionOverlay.classList.contains('show')||rentalOverlay.classList.contains('show')||companyOverlay.classList.contains('show')||auctionOverlay.classList.contains('show')||mapOverlay.classList.contains('show')) return;
   if(e.code.startsWith('Digit')){ const n=+e.code.slice(5); if(n>=1&&n<=9) selectSlot(n-1); }
@@ -4851,12 +4964,13 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('keyup',e=>{ keys[e.code]=false; });
-let lastSpace=0, debugOn=true;
+let lastSpace=0, debugOn=false;
+hudDebug.style.display='none';
 
 renderer.domElement.addEventListener('mousedown',e=>{
   if(gameOverlayOpen()) return;
   if(document.pointerLockElement!==renderer.domElement){ lock(); return; }
-  if(e.button===0){ mineHeld=true; mineTarget=null; mineProgress=0; }
+  if(e.button===0){ mineHeld=true; mineTarget=null; mineProgress=0; if(player.mode==='creative'&&target){tryBreak();creativeCD=.16} }
   if(e.button===1){ e.preventDefault(); if(target){ hotbar[slot]=target.id; buildHotbar(); setHandBlock(target.id); toast('Picked '+BLOCKS[target.id].name); } }
   if(e.button===2){ rightHeld=true; tryPlace(); placeCooldown=0.24; }
 });
@@ -4865,13 +4979,19 @@ addEventListener('blur',()=>{ mineHeld=false; rightHeld=false; for(const k in ke
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{ if(document.pointerLockElement!==renderer.domElement) return; selectSlot(slot+(e.deltaY>0?1:-1)); },{passive:true});
 
+let captureAt=0;
 addEventListener('mousemove',e=>{
-  if(document.pointerLockElement!==renderer.domElement) return;
+  if(document.pointerLockElement!==renderer.domElement||gameOverlayOpen()) return;
+  // Some browsers report the jump from the menu button to the centre
+  // as mouse input immediately after acquiring pointer lock.
+  const warp=Math.abs(Math.abs(e.movementX)-innerWidth/2)<=1&&Math.abs(Math.abs(e.movementY)-innerHeight/2)<=1;
+  if(warp||performance.now()-captureAt<120&&Math.hypot(e.movementX,e.movementY)>110)return;
   const s=settings.sens/100*0.0022;
   player.yaw -= e.movementX*s;
   player.pitch = clamp(player.pitch - e.movementY*s, -Math.PI/2+0.01, Math.PI/2-0.01);
 });
 document.addEventListener('pointerlockchange',()=>{
+  captureAt=performance.now();mineHeld=rightHeld=false;
   if(document.pointerLockElement!==renderer.domElement && !gameOverlayOpen() && started) showMenu();
 });
 
@@ -4971,10 +5091,27 @@ function beginStreamLoading(label='Loading world…'){
 }
 function finishStreamLoading(){
   if(!streamLoading) return;
+  // Choose a clear starting view for a new player, avoiding nearby leaves.
+  if(multiplayer.connected&&!myClaim){
+    const p=player.pos;
+    let widest=0;
+    for(let i=0;i<16;i++){
+      const yaw=i*Math.PI/8;
+      let depth=0;
+      for(let d=.5;d<=15;d+=.5){
+        if(getBlock(Math.floor(p.x-Math.sin(yaw)*d),Math.floor(p.y+player.eye-d*.15),Math.floor(p.z-Math.cos(yaw)*d)))break;
+        depth=d;
+      }
+      if(depth>widest){widest=depth;player.yaw=yaw;player.pitch=-.15}
+    }
+  }
   streamLoading=false;
   $('#loading').classList.remove('show');
   toast('World ready');
-  if(multiplayer.connected&&!myClaim&&!mapOverlay.classList.contains('show'))beginClaimSelection();
+  if(multiplayer.connected&&!myClaim&&!mapOverlay.classList.contains('show')){
+    menuOverlay.classList.remove('show');
+    beginClaimSelection();
+  }
 }
 function updateStreamProgress(){
   if(!streamLoading) return;
@@ -4986,13 +5123,16 @@ let adaptiveRadius=12,measureFrames=0,measureTime=0;
 let guideTime=0;
 function updateGuide(){
  const guide=$('#buildGuide');
- if(!multiplayer.connected||gameOverlayOpen()||!myClaim||myClaim.businessLicense){guide.hidden=true;return}
+ if(!multiplayer.connected||gameOverlayOpen()||myClaim?.businessLicense){guide.hidden=true;return}
  if(performance.now()<guideTime)return;
- guideTime=performance.now()+350;
+ guideTime=performance.now()+220;
+ if(!myClaim){guide.hidden=false;guide.textContent=navigator.maxTouchPoints?'Tap Map to choose land':'Press M to choose your first plot';return}
  const dx=myClaim.x+8-player.pos.x,dz=myClaim.z+8-player.pos.z,distance=Math.hypot(dx,dz);
  const complete=propertyReport?.structure?.roof?.present&&propertyReport?.structure?.rooms?.count&&propertyReport?.structure?.entrance?.present;
  guide.hidden=false;
- guide.textContent=distance>12?'Your plot · '+Math.round(distance)+' blocks · '+Math.abs(Math.round(dx))+(dx>0?' east':' west')+' / '+Math.abs(Math.round(dz))+(dz>0?' south':' north'):complete?'Open Map → Register business license → Shop':('First shop · Build a 6×6 floor, walls, door and roof. '+(navigator.maxTouchPoints?'Tap INV':'E for blocks')+' · Map for details');
+ const delta=Math.atan2(-dx,-dz)-player.yaw;
+ const direction=['↑','↖','←','↙','↓','↘','→','↗'][(Math.round(delta*4/Math.PI)%8+8)%8];
+ guide.textContent=distance>12?direction+'  Your plot · '+Math.round(distance)+' blocks'+(player.mode==='creative'&&!player.fly?(navigator.maxTouchPoints?' · Tap Fly':' · F to fly'):''):complete?'Open Map → Register business license → Shop':('First shop · Build a 6×6 floor, walls, door and roof. '+(navigator.maxTouchPoints?'Tap INV':'E for blocks')+' · Map for details');
 }
 function adaptRadius(dt){
  if(!multiplayer.connected||gameOverlayOpen()||streamLoading||document.hidden){measureFrames=measureTime=0;return}
@@ -5000,7 +5140,7 @@ function adaptRadius(dt){
  if(measureTime<4)return;
  const rate=measureFrames/measureTime;
  const next=rate<25?Math.max(2,Math.min(settings.rd,adaptiveRadius)-1):rate>47?Math.min(settings.rd,adaptiveRadius+1):adaptiveRadius;
- if(next!==adaptiveRadius){adaptiveRadius=next;queueDirty=true}
+ if(next!==adaptiveRadius){adaptiveRadius=next;queueDirty=true;updateFog()}
  measureTime=measureFrames=0;
 }
 function updateChunks(budgetMs){
@@ -5008,6 +5148,10 @@ function updateChunks(budgetMs){
   const R=Math.min(settings.rd,adaptiveRadius);
   if(queueCX!==pcx || queueCZ!==pcz || queueDirty){
     queueCX=pcx; queueCZ=pcz; queueDirty=false;
+    for(const ch of chunks.values()){
+      ch.inRange=Math.hypot(ch.cx-pcx,ch.cz-pcz)<=R+.5;
+      for(const part of [ch.mesh,ch.water,ch.alpha,ch.decor])if(part)part.visible=ch.inRange;
+    }
     loadQueue.length=0;
     for(let dz=-R;dz<=R;dz++) for(let dx=-R;dx<=R;dx++){
       const d=Math.hypot(dx,dz); if(d>R+0.5) continue;
@@ -5053,7 +5197,7 @@ function updateChunks(budgetMs){
 /* =========================================================
    14. DAY / NIGHT
    ========================================================= */
-const dayTop=new THREE.Color(0x2f6fd0), dayBot=new THREE.Color(0xbcd9f5);
+const dayTop=new THREE.Color(0x568fc9), dayBot=new THREE.Color(0xcfe8f3);
 const nightTop=new THREE.Color(0x05070f), nightBot=new THREE.Color(0x121c33);
 const sunsetBot=new THREE.Color(0xf2915a);
 const tmpC=new THREE.Color();
@@ -5069,13 +5213,13 @@ function updateSky(dt){
 
   sun.position.copy(camera.position).addScaledVector(dir,120);
   sun.target.position.copy(camera.position); sun.target.updateMatrixWorld();
-  sun.intensity=day*1.75;
+  sun.intensity=day*1.55;
   sun.color.setHex(0xfff3d6);
   sun.color.lerp(SUNSET_COL, sunset*0.7);
   moon.position.copy(camera.position).addScaledVector(dir,-120);
   moon.target.position.copy(camera.position); moon.target.updateMatrixWorld();
   moon.intensity=(1-day)*0.35;
-  hemi.intensity=0.28+day*0.5;
+  hemi.intensity=0.32+day*0.8;
 
   skyUniforms.topColor.value.copy(nightTop).lerp(dayTop,day);
   tmpC.copy(nightBot).lerp(dayBot,day);
@@ -5111,6 +5255,7 @@ let started=false, lastT=performance.now(), fps=0, fpsAcc=0, fpsN=0, saveTimer=0
 function frame(){
   const now=performance.now();
   let dt=(now-lastT)/1000; lastT=now;
+  const realDt=Math.min(dt,1);
   if(dt>0.1) dt=0.1;
 
   const paused = gameOverlayOpen()||(SERVER_DEPLOYMENT&&!linkState.ready);
@@ -5152,6 +5297,7 @@ function frame(){
       if(bd.unbreakable||!canEdit){
         mineBar.style.display='none';
         mineTarget=null;
+        creativeCD-=dt;
         if(!canEdit&&creativeCD<=0){
           toast(canEditAt(target.x,target.z,'build').message);
           creativeCD=1.2;
@@ -5180,16 +5326,19 @@ function frame(){
     updateParticles(dt);
     updateSky(dt);
 
-    const col=sampleColumn(Math.floor(player.pos.x),Math.floor(player.pos.z));
-    biomeTag.textContent=col.biome.toUpperCase()+'  ·  Y '+Math.floor(player.pos.y);
-    modeTag.innerHTML=`${player.mode==='creative'?'CREATIVE':'SURVIVAL'}${player.fly?' · FLY':''}<br>SEED ${SEED}`;
+    if(!(frame.labelsAt>now)){
+      frame.labelsAt=now+250;
+      const col=sampleColumn(Math.floor(player.pos.x),Math.floor(player.pos.z));
+      biomeTag.textContent=col.biome.toUpperCase()+'  ·  Y '+Math.floor(player.pos.y);
+      modeTag.textContent=player.mode.toUpperCase()+(player.fly?' · FLY':'');
+    }
   }
 
   if(started&&(!SERVER_DEPLOYMENT||linkState.ready))updateChunks(paused?10:5);
   if(started && !paused) updateLocalCreatures(dt);
   if(started&&(!SERVER_DEPLOYMENT||linkState.ready)){ multiplayer.tick(dt,paused);updateRemotePlayersRender(dt);updateAmbientEntitiesRender(dt);updateWorldMaps(now);updateClaimWorldVisuals(); }
 
-  updateGuide();adaptRadius(dt);fpsAcc+=dt; fpsN++;
+  updateGuide();adaptRadius(realDt);fpsAcc+=realDt; fpsN++;
   if(fpsAcc>0.4){ fps=Math.round(fpsN/fpsAcc); fpsAcc=0; fpsN=0; }
   debugTimer+=dt;
   if(debugOn && debugTimer>0.35){
@@ -5217,6 +5366,7 @@ const networkMode=$('#networkMode');networkMode.value=localStorage.getItem('vcNe
 networkMode.onchange=()=>{localStorage.setItem('vcNetwork',networkMode.value);netSample(multiplayer.ping)};
 if(navigator.maxTouchPoints)$('#mapHelp').textContent='Tap a parcel · drag to pan · pinch to zoom';
 document.addEventListener('visibilitychange',()=>{linkState.lastRx=performance.now();linkState.lastPing=0;multiplayer.sendTimer=0});
+if(SERVER_DEPLOYMENT)try{settings.quality=localStorage.getItem('vcGraphics')||'low'}catch{}
 applyGraphicsQuality(settings.quality||'low',false);
 updateFog();
 buildHotbar(); buildInventory(); setHandBlock(hotbar[slot]);
